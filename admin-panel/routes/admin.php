@@ -50,6 +50,7 @@ use App\Http\Controllers\Setting\SecuritySettingsController;
 use App\Http\Controllers\Setting\SpotBotSettingController;
 use App\Http\Controllers\ApiSystem\ApiSystemController;
 use App\Http\Controllers\ApiSystem\ApiSystemTokenController;
+use App\Http\Controllers\Report\AdminActivityController;
 use App\Http\Controllers\Report\HdWalletIndexReportController;
 use App\Http\Controllers\Report\HdWalletCurrencyController;
 use App\Http\Controllers\Report\SweeperTransactionLogController;
@@ -396,6 +397,11 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
 
     Route::prefix('locked-balances')->group(function () {
         Route::get('/', [LockedBalanceDetailController::class, 'index'])->name('locked-balance.index')->can('wallet');
+    });
+
+    Route::prefix('admin-activity')->group(function () {
+        Route::get('/', [AdminActivityController::class, 'index'])->name('admin-activity.index')->can('admin-activity');
+        Route::get('/excel-export', [AdminActivityController::class, 'excelExport'])->name('admin-activity.excel-export')->can('admin-activity');
     });
 
     Route::prefix('report')->group(function () {

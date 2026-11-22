@@ -56,6 +56,7 @@ class PermissionList
             ['bot-management', 'مدیریت ربات معاملاتی'],
 
             ['report', 'لیست گزارش ها'],
+            ['admin-activity', 'مشاهده اکشن‌های ادمین‌ها'],
             ['view-logs', 'لیست ارورها'],
 
             ['notifications', 'لیست اعلان های مدیریت'],
