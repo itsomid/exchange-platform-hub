@@ -43,21 +43,26 @@ readonly class ProfileService
         ]);
     }
 
-    public function getActiveSessions(int $userId): array
+    public function getActiveSessions(int $userId, ?int $currentTokenId = null): array
     {
         $user = $this->userRepository->getUserById($userId);
 
-        return $user->tokens->map(function (PersonalAccessToken $token) {
-            $userAgent = new UserAgent($token->user_agent);
-            $locationFiner = new LocationFinder;
+        return $user->tokens->map(function (PersonalAccessToken $token) use ($currentTokenId) {
+            $userAgent = new UserAgent((string) ($token->user_agent ?? ''));
+            $ip = (string) ($token->ip ?? '');
 
             return resolve(UserActiveSessionsResponseDTO::class)
+                ->setId($token->id)
+                ->setName((string) ($token->name ?? ''))
                 ->setLoginAt($token->created_at)
-                ->setLocation($locationFiner->getCountryAndCity($token->ip))
+                ->setLastUsedAt($token->last_used_at)
+                ->setExpiresAt($token->expires_at)
+                ->setLocation($ip !== '' ? (new LocationFinder)->getCountryAndCity($ip) : '')
                 ->setPlatform($userAgent->getPlatform())
                 ->setBrowser($userAgent->getBrowser())
-                ->setIp($token->ip)
-                ->setIsActive($token->expires_at->isFuture());
+                ->setIp($ip)
+                ->setIsActive($token->expires_at === null || $token->expires_at->isFuture())
+                ->setIsCurrent($currentTokenId !== null && $token->id === $currentTokenId);
         })->toArray();
     }
 }

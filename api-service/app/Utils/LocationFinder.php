@@ -6,8 +6,8 @@ class LocationFinder
 {
     public static function getCountryAndCity(string $ip)
     {
-        if ($ip === '127.0.0.1' || $ip === '::1') {
-            $ip = '8.8.8.8'; // Use a public IP for testing (Google DNS)
+        if ($ip === '127.0.0.1' || $ip === '::1' || self::isPrivateIp($ip)) {
+            return 'شبکه محلی';
         }
 
         $ch = curl_init();
@@ -18,6 +18,19 @@ class LocationFinder
 
         $data = json_decode($response, true);
 
-        return $data['country'].' '.$data['city'] ?? 'Unknown';
+        if (! is_array($data) || empty($data['country'])) {
+            return '';
+        }
+
+        return trim($data['country'].' '.($data['city'] ?? ''));
+    }
+
+    private static function isPrivateIp(string $ip): bool
+    {
+        return filter_var(
+            $ip,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+        ) === false;
     }
 }

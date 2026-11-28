@@ -24,6 +24,14 @@ return [
         'success' => 'You have successfully logged in',
         '2fa-required' => 'Entering the two-factor authentication code is mandatory.',
     ],
+    'logout' => [
+        'success' => 'You have been logged out.',
+    ],
+    'session' => [
+        'revoked' => 'The selected session has been revoked.',
+        'others_revoked' => 'The other sessions have been revoked.',
+        'not_found' => 'This session was not found.',
+    ],
     'email-verification' => [
         'success' => 'Your account has been successfully activated.',
     ],

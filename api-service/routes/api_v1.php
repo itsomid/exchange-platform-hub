@@ -23,6 +23,8 @@ Route::prefix('/profile')->group(function () {
     Route::patch('/change-password', [\App\Http\Controllers\V1\Profile\UserController::class, 'changePassword'])->name('user.change-password');
     Route::patch('/update-profile', [\App\Http\Controllers\V1\Profile\UserController::class, 'updateProfile'])->name('user.update-profile');
     Route::get('/sessions/active', [\App\Http\Controllers\V1\Profile\SessionController::class, 'active'])->name('user.active-sessions');
+    Route::delete('/sessions/others', [\App\Http\Controllers\V1\Profile\SessionController::class, 'destroyOthers'])->name('user.sessions.destroy-others');
+    Route::delete('/sessions/{tokenId}', [\App\Http\Controllers\V1\Profile\SessionController::class, 'destroy'])->name('user.sessions.destroy')->whereNumber('tokenId');
 });
 
 // ReferralCode

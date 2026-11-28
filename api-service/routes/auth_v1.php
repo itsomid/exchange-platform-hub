@@ -12,6 +12,7 @@ Route::get('/email/verify/{id}/{hash}', [\App\Http\Controllers\V1\Auth\EmailVeri
     ->name('verification.verify');
 //Login Routes
 Route::post('/login', [\App\Http\Controllers\V1\Auth\LoginController::class, 'login'])->name('login')->middleware(['throttle:auth-actions']);
+Route::post('/logout', \App\Http\Controllers\V1\Auth\LogoutController::class)->name('logout')->middleware(['auth:sanctum']);
 Route::post('/2fa/verify-login', [\App\Http\Controllers\V1\Auth\TwoFactorController::class, 'verifyLogin'])->name('2fa.verify-login')
     ->middleware([
         DecryptTokenLoginMiddleware::class,

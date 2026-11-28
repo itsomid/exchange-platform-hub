@@ -168,6 +168,8 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
         Route::get('/{user}/update-password', [UserSecurityController::class, 'passwordEdit'])->name('user.password.edit');
         Route::patch('/{user}/update-password', [UserSecurityController::class, 'passwordUpdate'])->name('user.password.update');
         Route::get('/{user}/security', [UserSecurityController::class, 'index'])->name('user.security');
+        Route::delete('/{user}/sessions/{session}', [UserSecurityController::class, 'destroySession'])->name('user.sessions.destroy')->whereNumber('session');
+        Route::delete('/{user}/sessions', [UserSecurityController::class, 'destroySessions'])->name('user.sessions.destroy-all');
         Route::get('/{user}/reset-password', [UserSecurityController::class, 'sendResetLinkEmail'])->name('user.reset-password-email');
         Route::post('/{user}/disable-user-two-factor', [UserSecurityController::class, 'disableTwoFactor'])->name('users.disable-user-two-factor');
 

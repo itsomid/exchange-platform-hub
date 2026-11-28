@@ -14,6 +14,12 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
  *     description="Details of a user's active session.",
  *
  *     @OA\Property(
+ *         property="id",
+ *         type="integer",
+ *         description="Sanctum token id. Use it to revoke this session.",
+ *         example=15
+ *     ),
+ *     @OA\Property(
  *         property="ip",
  *         type="string",
  *         description="IP address of the session.",
@@ -62,12 +68,17 @@ class ActiveSessionCollection extends ResourceCollection
     public function toArray(Request $request): array
     {
         return $this->collection->map(fn (UserActiveSessionsResponseDTO $session) => [
+            'id' => $session->getId(),
             'ip' => $session->getIp(),
             'location' => $session->getLocation(),
             'platform' => $session->getPlatform(),
             'browser' => $session->getBrowser(),
+            'name' => $session->getName(),
             'login_at' => $session->getLoginAt(),
+            'last_used_at' => $session->getLastUsedAt(),
+            'expires_at' => $session->getExpiresAt(),
             'is_active' => $session->getIsActive(),
+            'is_current' => $session->getIsCurrent(),
         ])->toArray();
     }
 }

@@ -2,9 +2,11 @@
 
 namespace App\Services\Auth;
 
+use App\Models\User;
 use App\Services\Auth\DTO\GenerateTokenRequestDTO;
 use App\Services\Auth\DTO\GenerateTokenResponseDTO;
 use App\Services\Auth\DTO\RevokeAllSessionRequestDTO;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AccessTokenService
 {
@@ -34,5 +36,31 @@ class AccessTokenService
     {
         $userModel = $DTO->getUser();
         $userModel->tokens()->delete();
+    }
+
+    public function revokeCurrentToken(User $user): void
+    {
+        $token = $user->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+    }
+
+    public function revokeToken(User $user, int $tokenId): bool
+    {
+        return $user->tokens()->whereKey($tokenId)->delete() > 0;
+    }
+
+    public function revokeOtherTokens(User $user): void
+    {
+        $current = $user->currentAccessToken();
+        $tokens = $user->tokens();
+
+        if ($current instanceof PersonalAccessToken) {
+            $tokens->whereKeyNot($current->id);
+        }
+
+        $tokens->delete();
     }
 }

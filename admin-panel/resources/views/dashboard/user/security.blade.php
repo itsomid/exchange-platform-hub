@@ -36,7 +36,18 @@
                 <i class="fas fa-shield-alt me-2"></i>
                 دستگاه‌های اخیر کاربر
             </h5>
-            <span class="badge bg-label-primary">{{ $tokens->total() }} دستگاه</span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-label-primary">{{ $tokens->total() }} دستگاه</span>
+                <form method="POST"
+                    action="{{ route('admin.user.sessions.destroy-all', ['user' => $user->id]) }}"
+                    onsubmit="return confirm('همه نشست‌های این کاربر باطل شود؟ تا ورود دوباره به هیچ بخشی از سامانه دسترسی نخواهد داشت.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-danger" @disabled($tokens->total() === 0)>
+                        ابطال همه نشست‌ها
+                    </button>
+                </form>
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table table-hover">
@@ -49,6 +60,7 @@
                         <th>نام نشست</th>
                         <th>آدرس IP</th>
                         <th>تاریخ‌ها</th>
+                        <th class="text-end">عملیات</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -127,6 +139,19 @@
                                         </div>
                                     @endif
                                 </div>
+                            </td>
+                            <td class="text-end">
+                                @if ($token->is_active)
+                                    <form method="POST"
+                                        action="{{ route('admin.user.sessions.destroy', ['user' => $user->id, 'session' => $token->id]) }}"
+                                        onsubmit="return confirm('این نشست باطل شود؟ کاربر روی این دستگاه باید دوباره وارد شود.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">ابطال</button>
+                                    </form>
+                                @else
+                                    <span class="badge bg-label-secondary">منقضی</span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

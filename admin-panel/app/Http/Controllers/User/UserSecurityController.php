@@ -43,7 +43,7 @@ class UserSecurityController extends Controller
             $token->platform_version = $agent->version($agent->platform());
             $token->device_type = $agent->isDesktop() ? 'دسکتاپ' : ($agent->isTablet() ? 'تبلت' : ($agent->isMobile() ? 'موبایل' : 'نامشخص'));
             $token->device_model = $agent->device();
-            $token->is_active = $token->expires_at > now();
+            $token->is_active = $token->expires_at === null || $token->expires_at->isFuture();
 
             return $token;
         });
@@ -107,7 +107,36 @@ class UserSecurityController extends Controller
 
         $user->password = Hash::make($request->password);
         $user->save();
-        Toast::message('رمز عبور شما با موفقیت تغییر کرد.')->success()->notify();
+        $user->tokens()->delete();
+        Toast::message('رمز عبور کاربر تغییر کرد و همه نشست‌های او باطل شد.')->success()->notify();
+
+        return redirect()->back();
+    }
+
+    public function destroySession(User $user, int $session)
+    {
+        $deleted = $user->tokens()->whereKey($session)->delete();
+
+        if ($deleted === 0) {
+            Toast::message('این نشست پیدا نشد.')->danger()->notify();
+
+            return redirect()->back();
+        }
+
+        Toast::message('نشست کاربر باطل شد.')->success()->notify();
+
+        return redirect()->back();
+    }
+
+    public function destroySessions(User $user)
+    {
+        $deleted = $user->tokens()->delete();
+
+        Toast::message(
+            $deleted > 0
+                ? 'همه نشست‌های کاربر باطل شد.'
+                : 'نشستی برای این کاربر نبود.'
+        )->success()->notify();
 
         return redirect()->back();
     }

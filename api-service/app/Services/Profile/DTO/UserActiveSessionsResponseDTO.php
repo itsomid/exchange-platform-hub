@@ -6,6 +6,8 @@ use Carbon\Carbon;
 
 class UserActiveSessionsResponseDTO
 {
+    private int $id;
+
     private Carbon $loginAt;
 
     private string $location;
@@ -17,6 +19,26 @@ class UserActiveSessionsResponseDTO
     private string $ip;
 
     private bool $isActive;
+
+    private ?Carbon $lastUsedAt = null;
+
+    private ?Carbon $expiresAt = null;
+
+    private string $name = '';
+
+    private bool $isCurrent = false;
+
+    public function setId(int $id): UserActiveSessionsResponseDTO
+    {
+        $this->id = $id;
+
+        return $this;
+    }
+
+    public function getId(): int
+    {
+        return $this->id;
+    }
 
     public function setLoginAt(Carbon $loginAt): UserActiveSessionsResponseDTO
     {
@@ -76,6 +98,54 @@ class UserActiveSessionsResponseDTO
     public function getIsActive(): bool
     {
         return $this->isActive;
+    }
+
+    public function setLastUsedAt(?Carbon $lastUsedAt): UserActiveSessionsResponseDTO
+    {
+        $this->lastUsedAt = $lastUsedAt;
+
+        return $this;
+    }
+
+    public function getLastUsedAt(): ?Carbon
+    {
+        return $this->lastUsedAt;
+    }
+
+    public function setExpiresAt(?Carbon $expiresAt): UserActiveSessionsResponseDTO
+    {
+        $this->expiresAt = $expiresAt;
+
+        return $this;
+    }
+
+    public function getExpiresAt(): ?Carbon
+    {
+        return $this->expiresAt;
+    }
+
+    public function setName(string $name): UserActiveSessionsResponseDTO
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setIsCurrent(bool $isCurrent): UserActiveSessionsResponseDTO
+    {
+        $this->isCurrent = $isCurrent;
+
+        return $this;
+    }
+
+    public function getIsCurrent(): bool
+    {
+        return $this->isCurrent;
     }
 
     public function setPlatform(string $platform): UserActiveSessionsResponseDTO
