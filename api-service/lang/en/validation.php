@@ -167,6 +167,15 @@ return [
     'invalid_otp_code' => 'The OTP code provided is invalid or expired.',
     'currency_chain_inactive' => 'The selected currency chain is inactive.',
     'blockchain_address' => 'The :attribute is not a valid blockchain address.',
+    'password_requirements' => [
+        'length' => 'The password must be at least 8 characters.',
+        'lower' => 'The password must include a lowercase English letter (a-z).',
+        'upper' => 'The password must include an uppercase English letter (A-Z).',
+        'digit' => 'The password must include a number (0-9).',
+        'special' => 'The password must include a special character (such as ! @ # $ % ^ & *).',
+        'weak' => 'The password must not contain a simple pattern (such as 1234, qwerty, password, admin).',
+    ],
+    'password_personal' => 'The password must not include your email or mobile number.',
     /*
     |--------------------------------------------------------------------------
     | Custom Validation Language Lines
@@ -197,6 +206,10 @@ return [
 
     'attributes' => [
         'quantity' => 'Quantity',
+        'password' => 'password',
+        'old_password' => 'current password',
+        'new_password' => 'new password',
+        'confirm' => 'password confirmation',
         'destination_address' => 'Destination Address',
     ],
 

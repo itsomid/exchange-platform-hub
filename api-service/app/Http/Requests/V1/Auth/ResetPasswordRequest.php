@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\V1\Auth;
 
+use App\Models\User;
+use App\Rules\StrongPassword;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ResetPasswordRequest extends FormRequest
@@ -24,8 +26,21 @@ class ResetPasswordRequest extends FormRequest
         return [
             'token' => ['required', 'string'],
             'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string', 'min:8', 'same:confirm'], // Ensures 'password' matches 'confirm'
-            'confirm' => ['required', 'string'], // Ensures 'confirm' field is present
+            'password' => ['required', 'string', 'same:confirm', new StrongPassword($this->passwordTokens())],
+            'confirm' => ['required', 'string'],
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function passwordTokens(): array
+    {
+        $email = is_string($this->input('email')) ? $this->input('email') : '';
+        $mobile = $email !== ''
+            ? User::query()->where('email', $email)->value('mobile')
+            : null;
+
+        return StrongPassword::forbiddenTokens($email, is_string($mobile) ? $mobile : null);
     }
 }

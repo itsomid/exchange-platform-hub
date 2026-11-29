@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Profile;
 
+use App\Rules\StrongPassword;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ChangePasswordRequest extends FormRequest
@@ -18,7 +19,7 @@ class ChangePasswordRequest extends FormRequest
      * @OA\Schema(
      *      schema="ChangePasswordRequest",
      *      type="object",
-     *      required={"old_password", "new_password"},
+     *      required={"old_password", "new_password", "confirm"},
      *
      *      @OA\Property(
      *          property="old_password",
@@ -29,8 +30,14 @@ class ChangePasswordRequest extends FormRequest
      *      @OA\Property(
      *          property="new_password",
      *          type="string",
-     *          description="The new password for the user.",
-     *          example="newPassword123"
+     *          description="The new password. At least 8 characters with upper and lower case, a number, a special character, and no simple patterns.",
+     *          example="Nq7!vR2#mKxp"
+     *      ),
+     *      @OA\Property(
+     *          property="confirm",
+     *          type="string",
+     *          description="Repeat of the new password.",
+     *          example="Nq7!vR2#mKxp"
      *      )
      *  )
      * Get the validation rules that apply to the request.
@@ -40,8 +47,18 @@ class ChangePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'old_password' => ['required'],
-            'new_password' => ['required', 'string', 'min:8'],
+            'old_password' => ['required', 'string'],
+            'confirm' => ['required', 'string'],
+            'new_password' => [
+                'required',
+                'string',
+                'different:old_password',
+                'same:confirm',
+                new StrongPassword(StrongPassword::forbiddenTokens(
+                    $this->user()?->email,
+                    $this->user()?->mobile,
+                )),
+            ],
         ];
     }
 }

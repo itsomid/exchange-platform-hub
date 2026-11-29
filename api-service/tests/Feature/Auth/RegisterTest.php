@@ -22,7 +22,7 @@ test('Register user successfully', function () {
         'first_name' => $fakeUser->first_name,
         'last_name' => $fakeUser->last_name,
         'email' => $fakeUser->email,
-        'password' => 'password',
+        'password' => 'Zt4$bnVc!eYq',
     ]);
 
     // Assert the response status
@@ -66,7 +66,7 @@ test('Try to register with not verified email', function () {
         'first_name' => $fakeUser2->first_name,
         'last_name' => $fakeUser2->last_name,
         'email' => $fakeUser2->email,
-        'password' => 'password',
+        'password' => 'Zt4$bnVc!eYq',
     ]);
 
     // Assert the response status
@@ -111,7 +111,7 @@ test('Register a user with introducer code', function () {
         'last_name' => $fakeUser->last_name,
         'email' => $fakeUser->email,
         'introducer_code' => $referralCodeFake->code,
-        'password' => 'password',
+        'password' => 'Zt4$bnVc!eYq',
     ]);
 
     $response->assertStatus(201);
@@ -129,23 +129,23 @@ test('Register request with invalid format data', function (array $data, string 
     $response->assertJsonValidationErrors($errorKey);
 })->with([
     'missing first name' => [
-        ['last_name' => 'rajabi', 'email' => 'mehdints@gmail.com', 'password' => 'password'],
+        ['last_name' => 'rajabi', 'email' => 'mehdints@gmail.com', 'password' => 'Zt4$bnVc!eYq'],
         'first_name',
     ],
     'missing last name' => [
-        ['first_name' => 'mehdi', 'email' => 'mehdints@gmail.com', 'password' => 'password'],
+        ['first_name' => 'mehdi', 'email' => 'mehdints@gmail.com', 'password' => 'Zt4$bnVc!eYq'],
         'last_name',
     ],
     'missing email' => [
-        ['first_name' => 'mehdi', 'last_name' => 'rajabi', 'password' => 'password'],
+        ['first_name' => 'mehdi', 'last_name' => 'rajabi', 'password' => 'Zt4$bnVc!eYq'],
         'email',
     ],
     'missing password' => [
         ['first_name' => 'mehdi', 'last_name' => 'rajabi', 'email' => 'mehdints@gmail.com'],
         'password',
     ],
-    // Test case for password too short (assuming min length is 8)
-    'latest 8 character password' => [
+    // Test case for a password that misses the strength policy
+    'weak password' => [
         ['first_name' => 'mehdi', 'last_name' => 'rajabi', 'email' => 'mehdints@gmail.com', 'password' => '123'],
         'password',
     ],
