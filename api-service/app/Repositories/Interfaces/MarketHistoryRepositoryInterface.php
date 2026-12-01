@@ -18,4 +18,20 @@ interface MarketHistoryRepositoryInterface
      * @return array<string, list<float>>
      */
     public function getWeeklySparklines(array $symbols = [], int $maxPoints = 168): array;
+
+    /**
+     * Close-price series for one USDT market, plus reference closes used by the price page.
+     *
+     * @return array{
+     *     symbol: string,
+     *     range: string,
+     *     points: list<array{t: int, p: float}>,
+     *     high_24h: float|null,
+     *     low_24h: float|null,
+     *     close_1h_ago: float|null,
+     *     close_24h_ago: float|null,
+     *     close_1w_ago: float|null
+     * }
+     */
+    public function getPriceSeries(string $symbol, string $range): array;
 }

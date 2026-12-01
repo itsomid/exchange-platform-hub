@@ -178,6 +178,131 @@ class MarketHistoryRepository implements MarketHistoryRepositoryInterface
         return $result;
     }
 
+    public function getPriceSeries(string $symbol, string $range): array
+    {
+        $symbol = strtoupper(trim($symbol));
+        $empty = [
+            'symbol' => $symbol,
+            'range' => $range,
+            'points' => [],
+            'high_24h' => null,
+            'low_24h' => null,
+            'close_1h_ago' => null,
+            'close_24h_ago' => null,
+            'close_1w_ago' => null,
+        ];
+
+        $market = Market::query()
+            ->where('is_active', true)
+            ->where('base_currency', $symbol)
+            ->where('quote_currency', 'USDT')
+            ->first();
+
+        if ($market === null) {
+            return $empty;
+        }
+
+        $cacheKey = __CLASS__.':price-series:v4:'.$symbol.':'.$range;
+
+        return Cache::remember($cacheKey, 60, function () use ($market, $symbol, $range, $empty): array {
+            [$from, $maxPoints] = match ($range) {
+                '1h' => [now()->subHour(), 60],
+                '1w' => [now()->subDays(7), 168],
+                default => [now()->subDay(), 96],
+            };
+
+            $rows = MarketHistory::query()
+                ->where('market_id', $market->id)
+                ->where('timestamp', '>=', $from)
+                ->orderBy('timestamp')
+                ->get(['close', 'timestamp']);
+
+            $points = [];
+            foreach ($rows as $row) {
+                $at = $row->timestamp;
+                if ($at === null) {
+                    continue;
+                }
+                $points[] = [
+                    't' => (int) ($at->getTimestamp() * 1000),
+                    'p' => (float) $row->close,
+                ];
+            }
+
+            $bounds = MarketHistory::query()
+                ->where('market_id', $market->id)
+                ->where('timestamp', '>=', now()->subDay())
+                ->selectRaw('MAX(high) as high_24h, MIN(low) as low_24h')
+                ->first();
+
+            $latest = MarketHistory::query()
+                ->where('market_id', $market->id)
+                ->orderByDesc('timestamp')
+                ->first(['timestamp'])
+                ?->timestamp;
+
+            return [
+                'symbol' => $symbol,
+                'range' => $range,
+                'points' => $this->downsamplePoints($points, $maxPoints),
+                'high_24h' => $bounds?->high_24h !== null ? (float) $bounds->high_24h : null,
+                'low_24h' => $bounds?->low_24h !== null ? (float) $bounds->low_24h : null,
+                'close_1h_ago' => $latest ? $this->closeSince($market->id, $latest->copy()->subHour()) : null,
+                'close_24h_ago' => $latest ? $this->closeNear($market->id, $latest->copy()->subDay(), 6 * 3600) : null,
+                'close_1w_ago' => $latest ? $this->closeNear($market->id, $latest->copy()->subWeek(), 12 * 3600) : null,
+            ] + $empty;
+        });
+    }
+
+    private function closeSince(int $marketId, Carbon $from): ?float
+    {
+        $close = MarketHistory::query()
+            ->where('market_id', $marketId)
+            ->where('timestamp', '>=', $from)
+            ->orderBy('timestamp')
+            ->value('close');
+
+        return $close === null ? null : (float) $close;
+    }
+
+    private function closeNear(int $marketId, Carbon $target, int $toleranceSeconds): ?float
+    {
+        $close = MarketHistory::query()
+            ->where('market_id', $marketId)
+            ->where('timestamp', '<=', $target)
+            ->where('timestamp', '>=', $target->copy()->subSeconds($toleranceSeconds))
+            ->orderByDesc('timestamp')
+            ->value('close');
+
+        return $close === null ? null : (float) $close;
+    }
+
+    /**
+     * @param  list<array{t: int, p: float}>  $points
+     * @return list<array{t: int, p: float}>
+     */
+    private function downsamplePoints(array $points, int $maxPoints): array
+    {
+        $count = count($points);
+        $maxPoints = max(2, $maxPoints);
+
+        if ($count <= $maxPoints) {
+            return $points;
+        }
+
+        $sampled = [];
+        $lastIndex = $count - 1;
+        $step = $lastIndex / ($maxPoints - 1);
+
+        for ($i = 0; $i < $maxPoints - 1; $i++) {
+            $sampled[] = $points[(int) round($i * $step)];
+        }
+
+        $sampled[] = $points[$lastIndex];
+
+        return $sampled;
+    }
+
     private function sparklineCacheKey(string $symbol, int $maxPoints): string
     {
         return __CLASS__ . ":sparkline:v3:{$maxPoints}:{$symbol}";
