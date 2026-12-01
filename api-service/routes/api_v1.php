@@ -9,6 +9,7 @@ use App\Http\Controllers\V1\Stock\StockController;
 use App\Http\Controllers\V1\Market\MarketController;
 use App\Http\Controllers\V1\Market\MarketOverviewController;
 use App\Http\Controllers\V1\Market\MarketSparklineController;
+use App\Http\Controllers\V1\Market\CoinPriceVoteController;
 use App\Http\Controllers\V1\Market\HeroMarketController;
 use App\Http\Middleware\FinancialWithdrawalBlockMiddleware;
 use App\Http\Middleware\FinancialTradeBlockMiddleware;
@@ -76,11 +77,13 @@ Route::prefix('/markets')->group(function () {
     Route::get('/', [MarketController::class, 'lists'])->name('markets.list')->withoutMiddleware(['auth:sanctum', 'verified']);
     Route::get('/prices/{marketId}', [MarketController::class, 'prices'])->withoutMiddleware(['auth:sanctum', 'verified']);
     Route::get('/top-traded', [MarketController::class, 'topTraded'])->withoutMiddleware(['auth:sanctum', 'verified']);
-    Route::get('/state/{marketId}', [MarketController::class, 'getState']);
+    Route::get('/state/{marketId}', [MarketController::class, 'getState'])->withoutMiddleware(['auth:sanctum', 'verified']);
     Route::get('/home', [\App\Http\Controllers\V1\Market\HomeMarketController::class, 'index'])->withoutMiddleware(['auth:sanctum', 'verified']);
     Route::get('/hero', HeroMarketController::class)->name('markets.hero')->withoutMiddleware(['auth:sanctum', 'verified']);
     Route::get('/overview', MarketOverviewController::class)->withoutMiddleware(['auth:sanctum', 'verified']);
     Route::get('/sparklines', MarketSparklineController::class)->name('markets.sparklines')->withoutMiddleware(['auth:sanctum', 'verified']);
+    Route::get('/price-votes', [CoinPriceVoteController::class, 'show'])->withoutMiddleware(['auth:sanctum', 'verified']);
+    Route::post('/price-votes', [CoinPriceVoteController::class, 'store'])->withoutMiddleware(['auth:sanctum', 'verified'])->middleware('throttle:30,1');
 });
 
 // OTC
@@ -88,7 +91,7 @@ Route::prefix('/otc')->group(function () {
     Route::post('/buy', [\App\Http\Controllers\V1\OTC\BuyController::class, 'create'])->name('otc.buy')->middleware(['throttle:' . config('bitexroom.otc.buy_attempts.max_attempts') . ',' . config('bitexroom.otc.buy_attempts.minutes'), FinancialTradeBlockMiddleware::class]);
     Route::post('/sell', [\App\Http\Controllers\V1\OTC\SellController::class, 'create'])->name('otc.sell')->middleware(['throttle:' . config('bitexroom.otc.sell_attempts.max_attempts') . ',' . config('bitexroom.otc.sell_attempts.minutes'), FinancialTradeBlockMiddleware::class]);
 
-    Route::get('/fee', [\App\Http\Controllers\V1\OTC\SettingController::class, 'fee']);
+    Route::get('/fee', [\App\Http\Controllers\V1\OTC\SettingController::class, 'fee'])->withoutMiddleware(['auth:sanctum', 'verified']);
 
     Route::get('order-histories', [\App\Http\Controllers\V1\OTC\OrderController::class, 'lists']);
 });
@@ -124,9 +127,9 @@ Route::prefix('/spot')->group(function () {
         Route::get('/{order}', [\App\Http\Controllers\V1\Spot\OrderController::class, 'show']);
         Route::post('/cancel/{order}', [\App\Http\Controllers\V1\Spot\OrderController::class, 'cancel']);
     });
-    Route::get('/order-books/{marketId}', [\App\Http\Controllers\V1\Spot\OrderController::class, 'getOrderBooks'])->name('spot.order-books');
+    Route::get('/order-books/{marketId}', [\App\Http\Controllers\V1\Spot\OrderController::class, 'getOrderBooks'])->name('spot.order-books')->withoutMiddleware(['auth:sanctum', 'verified']);
 
-    Route::get('/trades/{marketId}/latest', [\App\Http\Controllers\V1\Spot\TradeController::class, 'getLatestMatched']);
+    Route::get('/trades/{marketId}/latest', [\App\Http\Controllers\V1\Spot\TradeController::class, 'getLatestMatched'])->withoutMiddleware(['auth:sanctum', 'verified']);
 });
 
 // Auto-Trade Bot
