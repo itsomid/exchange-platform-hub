@@ -134,7 +134,8 @@
             </ul>
             <div class="d-flex flex-column flex-md-row align-items-stretch gap-2">
                 @if ($user->status === \App\Enums\UserStatusEnum::INACTIVE)
-                    <form class="m-0" style="flex:1 1 0;min-width:0" action="{{ route('admin.user.active-user', $user->id) }}" method="POST">
+                    <form class="m-0" style="flex:1 1 0;min-width:0"
+                        action="{{ route('admin.user.active-user', $user->id) }}" method="POST">
                         @csrf
                         @method('PATCH')
                         <button class="btn btn-success w-100 h-100" style="white-space:normal;line-height:1.35"
@@ -143,29 +144,32 @@
                         </button>
                     </form>
                 @else
-                    <form class="m-0" style="flex:1 1 0;min-width:0" action="{{ route('admin.user.toggle-status', $user->id) }}" method="POST">
+                    <form class="m-0" style="flex:1 1 0;min-width:0"
+                        action="{{ route('admin.user.toggle-status', $user->id) }}" method="POST">
                         @csrf
                         @method('PATCH')
                         <button
                             class="btn btn-{{ $user->status === \App\Enums\UserStatusEnum::SUSPEND ? 'success' : 'danger' }} w-100 h-100"
-                            style="white-space:normal;line-height:1.35"
-                            onclick="return confirm('آیا مطمئن هستید؟')">
+                            style="white-space:normal;line-height:1.35" onclick="return confirm('آیا مطمئن هستید؟')">
                             {{ $user->status === \App\Enums\UserStatusEnum::SUSPEND ? 'فعالسازی کاربر' : 'تعلیق کاربر' }}
                         </button>
                     </form>
                     @if ($emailUnverified)
-                        <form class="m-0" style="flex:1 1 0;min-width:0" action="{{ route('admin.user.verify-email', $user->id) }}" method="POST">
+                        <form class="m-0" style="flex:1 1 0;min-width:0"
+                            action="{{ route('admin.user.verify-email', $user->id) }}" method="POST">
                             @csrf
                             @method('PATCH')
-                            <button type="submit" class="btn btn-warning w-100 h-100" style="white-space:normal;line-height:1.35"
+                            <button type="submit" class="btn btn-warning w-100 h-100"
+                                style="white-space:normal;line-height:1.35"
                                 onclick="return confirm('آیا از تایید ایمیل این کاربر مطمئن هستید؟')">
                                 تایید ایمیل
                             </button>
                         </form>
                     @endif
                 @endif
-                <button type="button" class="btn btn-outline-danger" style="flex:1 1 0;min-width:0;white-space:normal;line-height:1.35"
-                    data-bs-toggle="modal" data-bs-target="#forceLogoutModal-{{ $user->id }}">
+                <button type="button" class="btn btn-outline-danger"
+                    style="flex:1 1 0;min-width:0;white-space:normal;line-height:1.35" data-bs-toggle="modal"
+                    data-bs-target="#forceLogoutModal-{{ $user->id }}">
                     خروج کاربر از پنل
                 </button>
             </div>
@@ -185,13 +189,9 @@
             </div>
             <div class="modal-body">
                 <p class="mb-3">
-                    تا وقتی توکن‌های این کاربر حذف نشوند، بستن صفحه برای او کافی نیست و همچنان می‌تواند
-                    بدون ورود دوباره از دستگاه‌های قبلی وارد شود.
+                    حذف تمام توکن های کاربر و خروج او از تمام دستگاه هایی که لاگین هست.
                 </p>
-                <div class="alert alert-warning mb-0" role="alert">
-                    مدیریت نشست‌ها هر دستگاه را جدا نشان می‌دهد. خروج از تمام دستگاه‌ها همهٔ توکن‌های
-                    همین کاربر را همین حالا حذف می‌کند و او باید دوباره وارد شود.
-                </div>
+
             </div>
             <div class="modal-footer">
                 <a href="{{ route('admin.user.security', $user->id) }}" class="btn btn-primary">
