@@ -28,6 +28,7 @@ return [
         \App\Enums\DepositStatusEnum::CONFIRMED->name => 'موفق',
         \App\Enums\DepositStatusEnum::TOO_SMALL->name => 'کمتر از حد مجاز',
         \App\Enums\DepositStatusEnum::FAILED->name => 'لغو شده',
+        \App\Enums\DepositStatusEnum::CANCELLED->name => 'لغو شده',
     ],
     'otc' => [
         'status' => [

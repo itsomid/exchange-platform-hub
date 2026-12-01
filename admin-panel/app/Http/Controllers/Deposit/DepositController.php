@@ -34,9 +34,10 @@ class DepositController extends Controller
         $today = now()->toDateString(); // Get today's date
 
         // Count of today's deposits
-        $todayDepositsCount = Deposit::whereDate('created_at', $today)->count();
+        $todayDepositsCount = Deposit::exceptCancelled()->whereDate('created_at', $today)->count();
 
         $todayDepositsValue = Deposit::with('currency')
+            ->exceptCancelled()
             ->whereDate('created_at', $today)// Assuming `currency` has the price
             ->get()
             ->sum(function ($deposit) {
@@ -44,12 +45,14 @@ class DepositController extends Controller
             });
 
         $totalDepositsValue = Deposit::with('currency')
+            ->exceptCancelled()
             ->get()
             ->sum('usdt_value');
         // First 5 users with the most deposits (considering currency prices)
 
 
         $topUsers = Deposit::with(['currency', 'user'])
+            ->exceptCancelled()
             ->get()
             ->groupBy('user_id')
             ->map(function ($deposits, $userId) {
@@ -67,6 +70,7 @@ class DepositController extends Controller
 //        return $topUsers;
 
         $deposits = Deposit::filterBy(request()->all())->with(['user','currency','currencyChain', 'transaction', 'transactions'])
+            ->when(! request()->filled('status'), fn ($query) => $query->exceptCancelled())
             ->orderBy('id', request()->input('sortById', 'desc'))
             ->paginate(20);
 
@@ -92,6 +96,9 @@ class DepositController extends Controller
         $filename = 'deposits_' . $from . '_' . $to;
 
         $depositQuery = Deposit::orderBy('id')->filterBy(request()->all());
+        if (! $request->filled('status')) {
+            $depositQuery->exceptCancelled();
+        }
         if ($request->get('from_id') && $request->get('to_id')) {
             $depositQuery->where('id', '>=', $request->from_id)
                 ->where('id', '<=', $request->to_id);

@@ -110,6 +110,7 @@ class UserWalletController extends Controller
         if ($type === 'deposit') {
             $deposits = Deposit::where('currency_symbol', $wallet->currency_symbol)
                 ->where('user_id', $user->id)
+                ->exceptCancelled()
                 ->orderBy('created_at', 'desc')
                 ->get();
         } else if ($type === 'withdrawal') {

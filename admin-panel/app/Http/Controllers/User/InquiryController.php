@@ -77,8 +77,8 @@ class InquiryController extends Controller
         $withdraws = Withdrawal::query()->whereUserId($user->id)->with(['user', 'currency', 'transaction'])->orderBy('created_at', 'desc')->take(5)->get();
         $totalWithdrawsCount = Withdrawal::query()->whereUserId($user->id)->count();
 
-        $deposits = Deposit::query()->whereUserId($user->id)->with(['user', 'currency', 'transaction'])->orderBy('created_at', 'desc')->take(5)->get();
-        $totalDepositsCount = Deposit::query()->whereUserId($user->id)->count();
+        $deposits = Deposit::query()->whereUserId($user->id)->exceptCancelled()->with(['user', 'currency', 'transaction'])->orderBy('created_at', 'desc')->take(5)->get();
+        $totalDepositsCount = Deposit::query()->whereUserId($user->id)->exceptCancelled()->count();
 
         $stockContracts = StockContract::query()->whereUserId($user->id)->with(['stock', 'transactions'])->orderBy('created_at', 'desc')->take(5)->get();
         $totalStockOrdersCount = StockContract::query()->whereUserId($user->id)->count();

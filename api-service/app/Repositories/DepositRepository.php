@@ -77,6 +77,7 @@ class DepositRepository implements DepositRepositoryInterface
         return Deposit::query()
             ->with('currencyChain')
             ->where('user_id', $userId)
+            ->where('status', '!=', DepositStatusEnum::CANCELLED->value)
             ->when(! empty($currencySymbol), fn ($q) => $q->where('currency_symbol', $currencySymbol))
             ->latest()
             ->get();
@@ -87,6 +88,7 @@ class DepositRepository implements DepositRepositoryInterface
         $query = Deposit::query()
             ->with(['currencyChain', 'currency'])
             ->where('user_id', $userId)
+            ->where('status', '!=', DepositStatusEnum::CANCELLED->value)
             ->when(!empty($currencySymbol), fn($q) => $q->where('currency_symbol', $currencySymbol))
             ->when(!empty($status), fn($q) => $q->whereRaw('LOWER(status) = ?', [strtolower($status)]))
             ->latest();

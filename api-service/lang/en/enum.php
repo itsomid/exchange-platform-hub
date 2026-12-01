@@ -28,6 +28,7 @@ return [
         \App\Enums\DepositStatusEnum::CONFIRMED->name => 'confirmed',
         \App\Enums\DepositStatusEnum::TOO_SMALL->name => 'too_small',
         \App\Enums\DepositStatusEnum::FAILED->name => 'canceled',
+        \App\Enums\DepositStatusEnum::CANCELLED->name => 'cancelled',
     ],
     'otc' => [
         'status' => [

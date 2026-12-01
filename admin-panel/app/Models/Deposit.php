@@ -25,6 +25,11 @@ class Deposit extends Model
         'type' => DepositTypeEnum::class,
     ];
 
+    public function scopeExceptCancelled($query)
+    {
+        return $query->where('status', '!=', DepositStatusEnum::CANCELLED->value);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

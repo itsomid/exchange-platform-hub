@@ -18,6 +18,7 @@ class DepositService
         // Get the total amount of deposits for the given currency
         return Deposit::whereUserId($userId)
             ->where('currency_symbol',$currencySymbol)
+            ->exceptCancelled()
             ->sum('usdt_value');
     }
     public function confirmDeposit($depositId,$wallet, $amount, $transactionHash)
