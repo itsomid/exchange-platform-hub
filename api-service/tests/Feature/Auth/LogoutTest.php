@@ -110,12 +110,13 @@ it('prunes expired sanctum tokens and keeps live ones', function () {
         ->and(PersonalAccessToken::query()->whereKey($live->id)->exists())->toBeTrue();
 });
 
-it('schedules expired token pruning once a day with no retention', function () {
+it('schedules expired token pruning at 1am Tehran', function () {
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event) => str_contains((string) $event->command, 'sanctum:prune-expired'));
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('0 0 * * *')
+        ->and($event->expression)->toBe('0 1 * * *')
+        ->and($event->timezone)->toBe('Asia/Tehran')
         ->and((string) $event->command)->toContain('--hours=0');
 });
 

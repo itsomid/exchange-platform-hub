@@ -34,9 +34,8 @@ Schedule::command('bot:place-waiting-sells')
     ->withoutOverlapping(5)
     ->appendOutputTo('/proc/1/fd/1');
 
-// Drop Sanctum rows the day after they expire. Logout already deletes the
-// current token; this only removes rows nobody deleted once expires_at passed.
 Schedule::command('sanctum:prune-expired --hours=0')
-    ->daily()
+    ->dailyAt('01:00')
+    ->timezone('Asia/Tehran')
     ->withoutOverlapping(10)
     ->appendOutputTo('/proc/1/fd/1');
