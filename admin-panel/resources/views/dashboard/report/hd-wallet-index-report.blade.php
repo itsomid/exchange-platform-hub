@@ -1261,11 +1261,13 @@
                     'TRC20': 'tron',
                     'BSC': 'bnb',
                     'DOGE': 'dogecoin',
+                    'POLYGON': 'polygon',
                     'LTC': 'litecoin',
                     'OPTIMISM': 'optimism',
                     'AVALANCHE': 'avalanche',
                     'ARBITRUM': 'arbitrum',
-                    'SONIC': 'sonic'
+                    'SONIC': 'sonic',
+                    'DASH': 'dash'
                 };
 
                 const requiredNetwork = chainToNetwork[currentChainEnum];
@@ -1686,7 +1688,12 @@
             const chainToNativeCoin = {
                 'ERC20': 'ETH',
                 'TRC20': 'TRX',
-                'BSC': 'BNB'
+                'BSC': 'BNB',
+                'POLYGON': 'POL',
+                'ARBITRUM': 'ETH',
+                'OPTIMISM': 'ETH',
+                'AVALANCHE': 'AVAX',
+                'SONIC': 'S'
             };
 
             // Fund Selected Button Click → Open fund wallet selection modal
@@ -1705,7 +1712,7 @@
                     // Check this is a token chain (gas funding only makes sense for tokens)
                     const nativeCoin = chainToNativeCoin[currentChainEnum];
                     if (!nativeCoin) {
-                        showToast('واریز گس فقط برای شبکه‌های ERC20، TRC20 و BSC امکان‌پذیر است',
+                        showToast('واریز گس فقط برای شبکه‌های ERC20، TRC20، BSC، Polygon، Arbitrum، Optimism، Avalanche و Sonic امکان‌پذیر است',
                             'warning');
                         return;
                     }
@@ -1954,11 +1961,13 @@
                     'TRC20': 'tron',
                     'BSC': 'bnb',
                     'DOGE': 'dogecoin',
+                    'POLYGON': 'polygon',
                     'LTC': 'litecoin',
                     'OPTIMISM': 'optimism',
                     'AVALANCHE': 'avalanche',
                     'ARBITRUM': 'arbitrum',
-                    'SONIC': 'sonic'
+                    'SONIC': 'sonic',
+                    'DASH': 'dash'
                 };
 
                 const requiredNetwork = chainToNetwork[currentChainEnum];

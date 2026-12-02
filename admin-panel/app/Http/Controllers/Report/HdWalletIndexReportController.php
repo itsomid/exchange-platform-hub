@@ -346,6 +346,13 @@ class HdWalletIndexReportController extends Controller
             CurrencyChainEnum::TRC20->value => 'tron',
             CurrencyChainEnum::BSC->value => 'bnb',
             CurrencyChainEnum::DOGE->value => 'dogecoin',
+            CurrencyChainEnum::POLYGON->value => 'polygon',
+            CurrencyChainEnum::ARBITRUM->value => 'arbitrum',
+            CurrencyChainEnum::OPTIMISM->value => 'optimism',
+            CurrencyChainEnum::AVALANCHE->value => 'avalanche',
+            CurrencyChainEnum::SONIC->value => 'sonic',
+            CurrencyChainEnum::LTC->value => 'litecoin',
+            CurrencyChainEnum::DASH->value => 'dash',
             default => null,
         };
     }
@@ -357,10 +364,17 @@ class HdWalletIndexReportController extends Controller
     {
         return match ($chainValue) {
             CurrencyChainEnum::TRC20->value => $currencySymbol === 'TRX',
-            CurrencyChainEnum::ERC20->value => $currencySymbol === 'ETH',
+            CurrencyChainEnum::ERC20->value,
+            CurrencyChainEnum::ARBITRUM->value,
+            CurrencyChainEnum::OPTIMISM->value => $currencySymbol === 'ETH',
             CurrencyChainEnum::BSC->value => $currencySymbol === 'BNB',
             CurrencyChainEnum::BTC->value => $currencySymbol === 'BTC',
             CurrencyChainEnum::DOGE->value => $currencySymbol === 'DOGE',
+            CurrencyChainEnum::POLYGON->value => $currencySymbol === 'POL',
+            CurrencyChainEnum::AVALANCHE->value => $currencySymbol === 'AVAX',
+            CurrencyChainEnum::SONIC->value => $currencySymbol === 'S',
+            CurrencyChainEnum::LTC->value => $currencySymbol === 'LTC',
+            CurrencyChainEnum::DASH->value => $currencySymbol === 'DASH',
             default => false,
         };
     }
@@ -529,11 +543,11 @@ class HdWalletIndexReportController extends Controller
             ], 400);
         }
 
-        // Only EVM and Tron networks support gas funding
-        if (!in_array($sweeperNetwork, ['ethereum', 'tron', 'bnb'])) {
+        // Account-based networks that pay gas in a native coin
+        if (!in_array($sweeperNetwork, ['ethereum', 'tron', 'bnb', 'polygon', 'arbitrum', 'optimism', 'avalanche', 'sonic'], true)) {
             return response()->json([
                 'success' => false,
-                'error' => 'واریز گس فقط برای شبکه‌های ERC20، TRC20 و BSC امکان‌پذیر است',
+                'error' => 'واریز گس فقط برای شبکه‌های ERC20، TRC20، BSC، Polygon، Arbitrum، Optimism، Avalanche و Sonic امکان‌پذیر است',
             ], 400);
         }
 
