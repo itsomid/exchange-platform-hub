@@ -35,7 +35,7 @@ Schedule::command('bot:place-waiting-sells')
     ->appendOutputTo('/proc/1/fd/1');
 
 Schedule::command('sanctum:prune-expired --hours=0')
-    ->dailyAt('01:00')
+    ->dailyAt('00:15')
     ->timezone('Asia/Tehran')
     ->withoutOverlapping(10)
     ->appendOutputTo('/proc/1/fd/1');
