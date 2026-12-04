@@ -64,8 +64,8 @@ class FetchMarketHistory extends Command
             }
         }
 
-        //Truncate the table to keep only the last 7 days of data
-        MarketHistory::query()->where('timestamp', '<', now()->subDays(8))->delete();
+        // Keep the last 30 days, plus one extra day so the oldest day is not cut off mid-candle.
+        MarketHistory::query()->where('timestamp', '<', now()->subDays(31))->delete();
 
     }
 
