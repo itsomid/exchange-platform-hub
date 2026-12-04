@@ -14,6 +14,7 @@ use App\Models\ExchangeAssetsWithdrawal;
 use App\Models\ExchangeTransaction;
 use App\Models\Market;
 use App\Models\OTCOrder;
+use App\Models\SpotBotSetting;
 use App\Models\SpotTrade;
 use App\Models\Transaction;
 use App\Models\User;
@@ -134,7 +135,9 @@ class HomeController extends Controller
                 $byDay[$row->day] = ($byDay[$row->day] ?? 0) + $usdt;
 
                 if ($row->day === $today) {
-                    $todayBySource[$row->subtype] = ($todayBySource[$row->subtype] ?? 0) + $usdt;
+                    // `subtype` is cast to TransactionSubTypeEnum, which cannot be an array key.
+                    $source = $row->subtype->value;
+                    $todayBySource[$source] = ($todayBySource[$source] ?? 0) + $usdt;
                 }
             }
 
@@ -247,10 +250,11 @@ class HomeController extends Controller
         return response()->json(Cache::remember('dashboard:user-assets', self::CACHE_TTL, function () {
             $prices = $this->prices();
             $logos = $this->logos();
+            $excluded = $this->nonCustomerUserIds();
 
             // `balance` already includes `locked_balance` (deduct-at-completion model).
             $userBalances = Wallet::query()
-                ->where('user_id', '!=', $this->exchangeUserId)
+                ->whereNotIn('user_id', $excluded)
                 ->selectRaw('currency_symbol, SUM(balance) as total, SUM(locked_balance) as locked, SUM(CASE WHEN balance > 0 THEN 1 ELSE 0 END) as holders')
                 ->groupBy('currency_symbol')
                 ->get()
@@ -284,7 +288,7 @@ class HomeController extends Controller
                 'locked' => round($rows->sum('lockedUsdt'), 2),
                 // Informational: user deposits are not credited to the exchange wallet, so this is not a coverage figure.
                 'exchangeTotal' => round($exchangeTotal, 2),
-                'holders' => Wallet::query()->where('user_id', '!=', $this->exchangeUserId)->where('balance', '>', 0)->distinct()->count('user_id'),
+                'holders' => Wallet::query()->whereNotIn('user_id', $excluded)->where('balance', '>', 0)->distinct()->count('user_id'),
                 'currencies' => $rows->take(8)->map(fn ($r) => $r + [
                     'share' => $total > 0 ? round($r['usdt'] / $total * 100, 1) : 0,
                 ])->values(),
@@ -399,6 +403,19 @@ class HomeController extends Controller
                         ])
                         ->where('transactions.user_id', $this->exchangeUserId));
             });
+    }
+
+    /** The exchange's own user and the users assigned to the spot trading bot: their wallets are not customer funds. */
+    private function nonCustomerUserIds(): array
+    {
+        return SpotBotSetting::query()
+            ->whereNotNull('fake_user_id')
+            ->distinct()
+            ->pluck('fake_user_id')
+            ->push($this->exchangeUserId)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /** USDT volume per day for spot trades / OTC orders. */
