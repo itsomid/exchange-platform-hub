@@ -9,6 +9,8 @@ Route::prefix('transactions')->middleware('jwt.auth')->group(function () {
 
 Route::get('/currencies', [\App\Http\Controllers\Accounting\V1\CurrencyController::class, 'index']);
 
+Route::get('/stocks', [\App\Http\Controllers\Accounting\V1\StockController::class, 'index']);
+
 Route::get('/price/{symbol}', [\App\Http\Controllers\Accounting\V1\PriceController::class, 'show']);
 
 // Token generation route
