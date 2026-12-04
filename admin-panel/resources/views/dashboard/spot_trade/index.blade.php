@@ -133,6 +133,7 @@
                         'quantity_max',
                         'trade_value_min',
                         'trade_value_max',
+                        'ref_exchange_status',
                     ]))
                     <div class="row">
                         <div class="col-12">
@@ -183,6 +184,10 @@
                                     @if (request()->filled('trade_value_max'))
                                         <span class="badge bg-info">ارزش ≤
                                             {{ request()->input('trade_value_max') }}</span>
+                                    @endif
+                                    @if (request()->filled('ref_exchange_status'))
+                                        <span class="badge bg-warning">صرافی مرجع:
+                                            {{ collect(explode(',', request()->input('ref_exchange_status')))->map(fn ($s) => \App\Enums\RefExchangeSellStatusEnum::tryFrom(trim($s))?->label() ?? $s)->join('، ') }}</span>
                                     @endif
                                 </div>
                             </div>

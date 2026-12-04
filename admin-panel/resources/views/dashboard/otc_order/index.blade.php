@@ -316,6 +316,7 @@
                         'quantity_max',
                         'total_value_min',
                         'total_value_max',
+                        'ref_exchange_status',
                     ]))
                     <div class="alert alert-info d-flex align-items-center">
                         <i class="fas fa-info-circle me-2"></i>
@@ -368,6 +369,10 @@
                             @endif
                             @if (request()->filled('total_value_max'))
                                 <span class="badge bg-success">مبلغ کل ≤ {{ request()->input('total_value_max') }}</span>
+                            @endif
+                            @if (request()->filled('ref_exchange_status'))
+                                <span class="badge bg-warning">صرافی مرجع:
+                                    {{ collect(explode(',', request()->input('ref_exchange_status')))->map(fn ($s) => \App\Enums\RefExchangeSellStatusEnum::tryFrom(trim($s))?->label() ?? $s)->join('، ') }}</span>
                             @endif
                         </div>
                     </div>

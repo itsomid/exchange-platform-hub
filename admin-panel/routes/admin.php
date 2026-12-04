@@ -92,12 +92,16 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
 
     // Dashboard AJAX endpoints
     Route::prefix('dashboard/ajax')->name('dashboard.ajax.')->group(function () {
-        Route::get('/kpi-stats', [HomeController::class, 'getKPIStats'])->name('kpi-stats');
-        Route::get('/financial-summary', [HomeController::class, 'getFinancialSummary'])->name('financial-summary');
-        Route::get('/deposit-withdraw-charts', [HomeController::class, 'getDepositWithdrawCharts'])->name('deposit-withdraw-charts');
-        Route::get('/trading-stats', [HomeController::class, 'getTradingStats'])->name('trading-stats');
-        Route::get('/recent-activities', [HomeController::class, 'getRecentActivities'])->name('recent-activities');
+        Route::get('/users', [HomeController::class, 'getUserStats'])->name('users');
+        Route::get('/trading-volume', [HomeController::class, 'getTradingVolume'])->name('trading-volume');
+        Route::get('/revenue', [HomeController::class, 'getRevenue'])->name('revenue');
+        Route::get('/pending-actions', [HomeController::class, 'getPendingActions'])->name('pending-actions');
+        Route::get('/pending-actions/{type}', [HomeController::class, 'getPendingActionItems'])->name('pending-action-items');
+        Route::get('/cash-flow', [HomeController::class, 'getCashFlow'])->name('cash-flow');
         Route::get('/top-trading-pairs', [HomeController::class, 'getTopTradingPairs'])->name('top-trading-pairs');
+        Route::get('/otc-split', [HomeController::class, 'getOtcSplit'])->name('otc-split');
+        Route::get('/user-assets', [HomeController::class, 'getUserAssets'])->name('user-assets');
+        Route::get('/financial-summary', [HomeController::class, 'getFinancialSummary'])->name('financial-summary');
     });
 
     // Financial Dashboard

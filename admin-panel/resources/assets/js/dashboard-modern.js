@@ -1,583 +1,465 @@
 /**
- * Modern Dashboard with AJAX functionality
+ * Admin dashboard: the page renders instantly with skeletons, then every box
+ * fetches its own endpoint in parallel and fills in as soon as its data arrives.
  */
 
 'use strict';
 
 (function () {
-    let depositChart = null;
-    let withdrawalChart = null;
-    let otcChart = null;
+    const BASE = '/admin/dashboard/ajax';
+    const REFRESH_MS = 60000;
+    const DEFAULT_LOGO = '/images/coins/default.png';
 
-    // Load KPI Stats
-    async function loadKPIStats() {
-        try {
-            const response = await fetch('/admin/dashboard/ajax/kpi-stats');
-            const data = await response.json();
+    const charts = {};
+    const financial = { type: 'withdrawals', period: 'all', request: 0 };
 
-            const elements = {
-                'total-users': data.totalUsers,
-                'active-users': data.activeUsers,
-                'today-registrations': `+${data.todayRegistrations} امروز`,
-                'today-spot-volume': data.todaySpotVolume,
-                'today-otc-volume': data.todayOTCVolume,
-                'weekly-volume-display': data.weeklyTradingVolume,
-                'pending-withdrawals': data.pendingWithdrawals
-            };
+    // ---------- helpers ----------
 
-            // Safely update elements
-            Object.keys(elements).forEach(id => {
-                const element = document.getElementById(id);
-                if (element) {
-                    element.textContent = elements[id];
-                } else {
-                    console.warn(`Element with id '${id}' not found`);
-                }
-            });
-        } catch (error) {
-            console.error('Error loading KPI stats:', error);
+    const $ = id => document.getElementById(id);
+
+    const esc = value =>
+        String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    const num = (value, digits = 2) =>
+        Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: digits });
+
+    const usd = value => `${num(value)} <small class="dh-unit">USDT</small>`;
+
+    const compact = value =>
+        Number(value || 0).toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
+    const changePill = (change, suffix = '') => {
+        if (change === null || change === undefined) {
+            return '<span class="dh-change dh-change-flat">—</span>';
         }
-    }
-
-    // Load Weekly Volume when tab is clicked
-    async function loadWeeklyVolume() {
-        const element = document.getElementById('weekly-volume-display');
-        if (!element) return;
-
-        try {
-            // Show loading
-            element.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
-            
-            const response = await fetch('/admin/dashboard/ajax/kpi-stats');
-            const data = await response.json();
-            
-            element.textContent = data.weeklyTradingVolume;
-        } catch (error) {
-            console.error('Error loading weekly volume:', error);
-            element.textContent = 'خطا در بارگذاری';
-        }
-    }
-
-    // Load Financial Summary based on tab
-    async function loadFinancialSummary(type = 'withdrawals') {
-        const container = document.getElementById('financial-summary-content');
-        
-        if (!container) {
-            console.error('Financial summary container not found');
-            return;
-        }
-        
-        // Show loading state
-        container.innerHTML = `
-            <div class="text-center py-5">
-                <span class="spinner-border spinner-border-sm" role="status"></span>
-                <span class="me-2">در حال بارگذاری...</span>
-            </div>
-        `;
-
-        try {
-            console.log('Fetching financial summary for type:', type);
-            const response = await fetch(`/admin/dashboard/ajax/financial-summary?type=${type}`);
-            
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            
-            const result = await response.json();
-            const data = result.data;
-
-            console.log('Received data:', data);
-
-            if (!data || data.length === 0) {
-                container.innerHTML = '<p class="text-center text-muted py-4">داده‌ای برای نمایش وجود ندارد</p>';
-                return;
-            }
-
-            let html = '<ul class="p-0 m-0">';
-            data.forEach(item => {
-                // Use logo from backend
-                const logoPath = item.logo || '/images/coins/default.png';
-                
-                html += `
-                    <li class="mb-4 d-flex justify-content-between align-items-center pb-3 border-bottom">
-                        <div class="d-flex align-items-center">
-                            <img src="${logoPath}" class="img-fluid rounded-circle me-3" width="45px" 
-                                 onerror="this.src='/images/coins/default.png'" alt="${item.currency_symbol}">
-                            <h6 class="mb-0">${item.currency_symbol}</h6>
-                        </div>
-                        <div class="d-flex align-items-center">
-                `;
-
-                // Special formatting for ref_purchases type
-                if (type === 'ref_purchases' && item.total_filled_value) {
-                    html += `
-                        <div class="me-3 text-end">
-                            <small class="text-muted d-block">USDT</small>
-                            <h5 class="mb-0 font-number">${formatNumber(item.total_filled_value)}</h5>
-                        </div>
-                        <span class="me-3">=</span>
-                    `;
-                }
-
-                html += `
-                            <div class="text-end">
-                                <small class="text-muted d-block">${item.currency_symbol}</small>
-                                <h5 class="mb-0 font-number">${formatNumber(item.total_amount)}</h5>
-                            </div>
-                        </div>
-                    </li>
-                `;
-            });
-            html += '</ul>';
-            
-            container.innerHTML = html;
-        } catch (error) {
-            console.error('Error loading financial summary:', error);
-            container.innerHTML = '<p class="text-center text-danger py-4">خطا در بارگذاری داده‌ها</p>';
-        }
-    }
-
-    // Load Deposit/Withdrawal Charts
-    async function loadDepositWithdrawCharts() {
-        try {
-            const response = await fetch('/admin/dashboard/ajax/deposit-withdraw-charts');
-            const data = await response.json();
-
-            document.getElementById('total-deposits-value').textContent = data.totalDepositsValue;
-            document.getElementById('total-withdrawals-value').textContent = data.totalWithdrawalValue;
-
-            // Create Deposit Chart
-            renderDepositChart(data.deposits);
-            
-            // Create Withdrawal Chart
-            renderWithdrawalChart(data.withdrawals);
-        } catch (error) {
-            console.error('Error loading charts:', error);
-        }
-    }
-
-    // Load Trading Stats
-    async function loadTradingStats() {
-        try {
-            const response = await fetch('/admin/dashboard/ajax/trading-stats');
-            const data = await response.json();
-
-            renderOTCChart(data.otcBuyLastWeek, data.otcSellLastWeek);
-        } catch (error) {
-            console.error('Error loading trading stats:', error);
-        }
-    }
-
-    // Load Recent Activities
-    window.loadRecentActivities = async function() {
-        const tbody = document.getElementById('recent-activities-tbody');
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="6" class="text-center py-4">
-                    <span class="spinner-border spinner-border-sm" role="status"></span>
-                    <span class="me-2">در حال بارگذاری...</span>
-                </td>
-            </tr>
-        `;
-
-        try {
-            const response = await fetch('/admin/dashboard/ajax/recent-activities');
-            const result = await response.json();
-            const activities = result.activities;
-
-            if (activities.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">فعالیتی وجود ندارد</td></tr>';
-                return;
-            }
-
-            let html = '';
-            activities.forEach(activity => {
-                const typeIcon = activity.type === 'deposit' 
-                    ? '<i class="fa fa-arrow-down text-success"></i>' 
-                    : '<i class="fa fa-arrow-up text-danger"></i>';
-                
-                const statusBadge = activity.status === 'completed' 
-                    ? '<span class="badge bg-success">تکمیل شده</span>'
-                    : activity.status === 'pending'
-                    ? '<span class="badge bg-warning">در انتظار</span>'
-                    : '<span class="badge bg-secondary">' + activity.status + '</span>';
-
-                html += `
-                    <tr>
-                        <td>${typeIcon} ${activity.type === 'deposit' ? 'واریز' : 'برداشت'}</td>
-                        <td>${activity.user}</td>
-                        <td class="font-number">${activity.amount}</td>
-                        <td>${activity.currency}</td>
-                        <td>${activity.time}</td>
-                        <td>${statusBadge}</td>
-                    </tr>
-                `;
-            });
-            
-            tbody.innerHTML = html;
-        } catch (error) {
-            console.error('Error loading recent activities:', error);
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-danger">خطا در بارگذاری داده‌ها</td></tr>';
-        }
+        const up = change >= 0;
+        return `<span class="dh-change ${up ? 'dh-change-up' : 'dh-change-down'}">
+            <i class="fa fa-arrow-${up ? 'up' : 'down'}"></i>${Math.abs(change)}%${suffix}</span>`;
     };
 
-    // Load Top Trading Pairs
-    async function loadTopTradingPairs() {
-        const spotContainer = document.getElementById('top-spot-pairs');
-        const otcContainer = document.getElementById('top-otc-pairs');
-        
+    const logo = (src, alt) =>
+        `<img src="${esc(src || DEFAULT_LOGO)}" alt="${esc(alt)}" class="dh-coin" loading="lazy" onerror="this.onerror=null;this.src='${DEFAULT_LOGO}'">`;
+
+    const empty = (text = 'داده‌ای برای نمایش وجود ندارد') =>
+        `<div class="dh-empty"><i class="fa fa-inbox"></i><span>${text}</span></div>`;
+
+    const errorBox = retry =>
+        `<div class="dh-empty dh-error"><i class="fa fa-circle-exclamation"></i><span>خطا در بارگذاری</span>
+            <button type="button" class="btn btn-sm btn-label-danger mt-2" data-retry="${retry}">تلاش مجدد</button></div>`;
+
+    function toastError(text) {
+        if (typeof Toastify !== 'function') return;
+        Toastify({
+            text,
+            duration: 5000,
+            close: true,
+            gravity: 'top',
+            position: 'right',
+            stopOnFocus: true,
+            style: { background: '#EA5455' },
+        }).showToast();
+    }
+
+    async function getJson(path) {
+        const response = await fetch(BASE + path, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+    }
+
+    /** Fetch → render; on failure show an inline retry and a toast. */
+    async function widget(name, path, render, container) {
         try {
-            const response = await fetch('/admin/dashboard/ajax/top-trading-pairs');
-            const result = await response.json();
-            
-            // Render Spot Pairs
-            if (spotContainer) {
-                renderTradingPairs(spotContainer, result.spotPairs, 'primary');
-            }
-            
-            // Render OTC Pairs
-            if (otcContainer) {
-                renderTradingPairs(otcContainer, result.otcPairs, 'success');
-            }
+            render(await getJson(path));
         } catch (error) {
-            console.error('Error loading top trading pairs:', error);
-            if (spotContainer) {
-                spotContainer.innerHTML = '<li class="text-center py-3 text-danger">خطا در بارگذاری داده‌ها</li>';
-            }
-            if (otcContainer) {
-                otcContainer.innerHTML = '<li class="text-center py-3 text-danger">خطا در بارگذاری داده‌ها</li>';
-            }
+            console.error(`Dashboard widget "${name}" failed:`, error);
+            if (container) container.innerHTML = errorBox(name);
+            toastError('خطا در بارگذاری بخشی از پیشخوان');
         }
     }
 
-    // Helper function to render trading pairs
-    function renderTradingPairs(container, pairs, badgeColor) {
-        if (!pairs || pairs.length === 0) {
-            container.innerHTML = '<li class="text-center py-3 text-muted">داده‌ای موجود نیست</li>';
-            return;
-        }
+    function css(variable, fallback) {
+        return getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || fallback;
+    }
 
-        let html = '';
-        pairs.forEach((pair, index) => {
-            html += `
-                <li class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
-                    <div class="d-flex align-items-center">
-                        <span class="badge bg-${badgeColor} me-2">${index + 1}</span>
-                        <strong>${pair.pair}</strong>
-                    </div>
-                    <div class="text-end">
-                        <div class="text-muted small">حجم: ${pair.volume} <small>USDT</small></div>
-                        <div class="text-muted small">معاملات: ${pair.trades}</div>
-                    </div>
-                </li>
-            `;
+    function renderChart(key, el, options) {
+        if (!el || typeof ApexCharts === 'undefined') return;
+        if (charts[key]) charts[key].destroy();
+        el.innerHTML = '';
+        charts[key] = new ApexCharts(el, {
+            ...options,
+            chart: { fontFamily: 'inherit', foreColor: css('--bs-secondary-color', '#8a8d93'), toolbar: { show: false }, ...options.chart },
         });
-        
-        container.innerHTML = html;
+        charts[key].render();
     }
 
-    // Render Deposit Chart
-    function renderDepositChart(data) {
-        const chartEl = document.querySelector('#deposit-chart');
-        if (!chartEl) {
-            console.error('Deposit chart element not found');
-            return;
-        }
-
-        // Ensure we have data
-        if (!data || data.length === 0) {
-            chartEl.innerHTML = '<p class="text-center text-muted">داده‌ای موجود نیست</p>';
-            return;
-        }
-
-        const dateLabels = data.map(d => d.date_label);
-        const gregorianDates = data.map(d => d.gregorian_date);
-        const counts = data.map(d => parseInt(d.count) || 0);
-        const values = data.map(d => parseFloat(d.value) || 0);
-
-        const options = {
-            series: [{
-                name: 'تعداد واریز',
-                data: counts
-            }],
-            chart: {
-                height: 250,
-                type: 'bar',
-                toolbar: { show: false },
-                fontFamily: 'inherit'
-            },
-            plotOptions: {
-                bar: {
-                    borderRadius: 8,
-                    columnWidth: '50%',
-                    dataLabels: {
-                        position: 'top'
-                    }
-                }
-            },
-            dataLabels: {
-                enabled: true,
-                formatter: function (val) {
-                    return val;
-                },
-                offsetY: -20,
-                style: {
-                    fontSize: '12px',
-                    colors: ['#304758']
-                }
-            },
-            colors: ['#28c76f'],
-            xaxis: {
-                categories: dateLabels,
-                labels: {
-                    style: {
-                        fontSize: '12px'
-                    }
-                }
-            },
-            yaxis: {
-                labels: {
-                    formatter: function (val) {
-                        return Math.floor(val);
-                    }
-                }
-            },
-            tooltip: {
-                enabled: true,
-                custom: function({series, seriesIndex, dataPointIndex, w}) {
-                    const count = counts[dataPointIndex];
-                    const value = values[dataPointIndex];
-                    const date = dateLabels[dataPointIndex];
-                    const gregorianDate = gregorianDates[dataPointIndex];
-                    
-                    return '<div class="custom-tooltip">' +
-                        '<div class="tooltip-title">' + date + '</div>' +
-                        '<div class="tooltip-subtitle">' + gregorianDate + '</div>' +
-                        '<div class="tooltip-content">' +
-                        '<span>تعداد: <strong>' + count.toLocaleString() + '</strong></span><br>' +
-                        '<span>مجموع: <strong>' + value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' USDT</strong></span>' +
-                        '</div>' +
-                        '</div>';
-                }
-            },
-            grid: {
-                borderColor: '#f1f1f1',
-                padding: {
-                    top: 0,
-                    right: 10,
-                    bottom: 0,
-                    left: 10
-                }
-            }
-        };
-
-        if (depositChart) {
-            depositChart.destroy();
-        }
-        depositChart = new ApexCharts(chartEl, options);
-        depositChart.render();
-    }
-
-    // Render Withdrawal Chart
-    function renderWithdrawalChart(data) {
-        const chartEl = document.querySelector('#withdrawal-chart');
-        if (!chartEl) {
-            console.error('Withdrawal chart element not found');
-            return;
-        }
-
-        // Ensure we have data
-        if (!data || data.length === 0) {
-            chartEl.innerHTML = '<p class="text-center text-muted">داده‌ای موجود نیست</p>';
-            return;
-        }
-
-        const dateLabels = data.map(d => d.date_label);
-        const gregorianDates = data.map(d => d.gregorian_date);
-        const counts = data.map(d => parseInt(d.count) || 0);
-        const values = data.map(d => parseFloat(d.value) || 0);
-
-        const options = {
-            series: [{
-                name: 'تعداد برداشت',
-                data: counts
-            }],
-            chart: {
-                height: 250,
-                type: 'bar',
-                toolbar: { show: false },
-                fontFamily: 'inherit'
-            },
-            plotOptions: {
-                bar: {
-                    borderRadius: 8,
-                    columnWidth: '50%',
-                    dataLabels: {
-                        position: 'top'
-                    }
-                }
-            },
-            dataLabels: {
-                enabled: true,
-                formatter: function (val) {
-                    return val;
-                },
-                offsetY: -20,
-                style: {
-                    fontSize: '12px',
-                    colors: ['#304758']
-                }
-            },
-            colors: ['#ea5455'],
-            xaxis: {
-                categories: dateLabels,
-                labels: {
-                    style: {
-                        fontSize: '12px'
-                    }
-                }
-            },
-            yaxis: {
-                labels: {
-                    formatter: function (val) {
-                        return Math.floor(val);
-                    }
-                }
-            },
-            tooltip: {
-                enabled: true,
-                custom: function({series, seriesIndex, dataPointIndex, w}) {
-                    const count = counts[dataPointIndex];
-                    const value = values[dataPointIndex];
-                    const date = dateLabels[dataPointIndex];
-                    const gregorianDate = gregorianDates[dataPointIndex];
-                    
-                    return '<div class="custom-tooltip">' +
-                        '<div class="tooltip-title">' + date + '</div>' +
-                        '<div class="tooltip-subtitle">' + gregorianDate + '</div>' +
-                        '<div class="tooltip-content">' +
-                        '<span>تعداد: <strong>' + count.toLocaleString() + '</strong></span><br>' +
-                        '<span>مجموع: <strong>' + value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' USDT</strong></span>' +
-                        '</div>' +
-                        '</div>';
-                }
-            },
-            grid: {
-                borderColor: '#f1f1f1',
-                padding: {
-                    top: 0,
-                    right: 10,
-                    bottom: 0,
-                    left: 10
-                }
-            }
-        };
-
-        if (withdrawalChart) {
-            withdrawalChart.destroy();
-        }
-        withdrawalChart = new ApexCharts(chartEl, options);
-        withdrawalChart.render();
-    }
-
-    // Render OTC Trading Chart
-    function renderOTCChart(buyCount, sellCount) {
-        const chartEl = document.querySelector('#otc-trading-chart');
-        if (!chartEl) {
-            console.error('OTC chart element not found');
-            return;
-        }
-
-        // Convert to numbers
-        const buy = parseInt(buyCount) || 0;
-        const sell = parseInt(sellCount) || 0;
-
-        // Check if we have any data
-        if (buy === 0 && sell === 0) {
-            chartEl.innerHTML = '<p class="text-center text-muted">داده‌ای موجود نیست</p>';
-            return;
-        }
-
-        const options = {
-            series: [buy, sell],
-            chart: {
-                type: 'donut',
-                height: 200
-            },
-            labels: ['خرید', 'فروش'],
-            colors: ['#00cfe8', '#7367f0'],
-            legend: {
-                position: 'bottom'
-            },
-            plotOptions: {
-                pie: {
-                    donut: {
-                        size: '65%',
-                        labels: {
-                            show: true,
-                            name: { show: true },
-                            value: { 
-                                show: true,
-                                formatter: function(val) {
-                                    return parseInt(val);
-                                }
-                            },
-                            total: {
-                                show: true,
-                                label: 'کل',
-                                formatter: function(w) {
-                                    return w.globals.seriesTotals.reduce((a, b) => a + b, 0);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        };
-
-        if (otcChart) {
-            otcChart.destroy();
-        }
-        otcChart = new ApexCharts(chartEl, options);
-        otcChart.render();
-    }
-
-    // Format number helper
-    function formatNumber(num) {
-        if (!num) return '0';
-        return parseFloat(num).toLocaleString('en-US', {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 8
+    function sparkline(key, el, labels, series, color, formatter = v => num(v)) {
+        renderChart(key, el, {
+            series: [{ name: '', data: series }],
+            chart: { type: 'area', height: 56, sparkline: { enabled: true }, animations: { speed: 400 } },
+            stroke: { curve: 'smooth', width: 2 },
+            fill: { type: 'gradient', gradient: { opacityFrom: 0.35, opacityTo: 0 } },
+            colors: [color],
+            xaxis: { categories: labels },
+            tooltip: { x: { show: true }, y: { formatter, title: { formatter: () => '' } } },
         });
     }
 
-    // Tab change handler for financial summary
-    document.addEventListener('DOMContentLoaded', function() {
-        // Load initial data
-        loadKPIStats();
-        loadFinancialSummary('withdrawals');
-        loadDepositWithdrawCharts();
-        loadTradingStats();
-        loadRecentActivities();
-        loadTopTradingPairs();
+    // ---------- KPIs ----------
 
-        // Setup tab listeners - باید قبل از اینکه تب فعال شود هم کار کنه
-        const tabs = document.querySelectorAll('button[data-bs-toggle="tab"]');
-        tabs.forEach(tab => {
-            tab.addEventListener('click', function(e) {
-                const type = this.getAttribute('data-type');
-                if (type) {
-                    console.log('Loading financial summary for:', type);
-                    loadFinancialSummary(type);
-                }
+    function loadUsers() {
+        return widget('users', '/users', d => {
+            $('kpi-users').innerHTML = `
+                <div class="dh-kpi-value">${num(d.total, 0)}</div>
+                <div class="dh-kpi-meta">
+                    <span class="text-success fw-medium">+${num(d.today, 0)} امروز</span>
+                    <span class="dh-sep"></span>
+                    <span><span class="dh-live-dot"></span>${num(d.online, 0)} آنلاین</span>
+                </div>
+                <div class="dh-kpi-foot">${num(d.thisWeek, 0)} ثبت‌نام در ۷ روز ${changePill(d.change, ' نسبت به هفته قبل')}</div>`;
+            sparkline('users', $('spark-users'), d.labels, d.series, '#7367F0', v => `${num(v, 0)} ثبت‌نام`);
+        }, $('kpi-users'));
+    }
+
+    function loadVolume() {
+        return widget('volume', '/trading-volume', d => {
+            $('kpi-volume').innerHTML = `
+                <div class="dh-kpi-value">${usd(d.today)}</div>
+                <div class="dh-kpi-meta">
+                    <span>Spot: <b>${num(d.todaySpot)}</b></span>
+                    <span class="dh-sep"></span>
+                    <span>OTC: <b>${num(d.todayOtc)}</b></span>
+                </div>
+                <div class="dh-kpi-foot">۷ روز: ${num(d.week)} ${changePill(d.change, ' نسبت به دیروز')}</div>`;
+            sparkline('volume', $('spark-volume'), d.labels, d.series, '#00CFE8', v => `${num(v)} USDT`);
+        }, $('kpi-volume'));
+    }
+
+    function loadRevenue() {
+        return widget('revenue', '/revenue', d => {
+            const sources = d.sources
+                .map(s => `<span>${esc(s.label)}: <b>${num(s.value)}</b></span>`)
+                .join('<span class="dh-sep"></span>');
+            $('kpi-revenue').innerHTML = `
+                <div class="dh-kpi-value">${usd(d.today)}</div>
+                <div class="dh-kpi-meta flex-wrap">${sources}</div>
+                <div class="dh-kpi-foot">۷ روز: ${num(d.week)} ${changePill(d.change, ' نسبت به دیروز')}</div>`;
+            sparkline('revenue', $('spark-revenue'), d.labels, d.series, '#28C76F', v => `${num(v)} USDT`);
+        }, $('kpi-revenue'));
+    }
+
+    // ---------- user assets (KPI + list) ----------
+
+    function loadAssets() {
+        return widget('assets', '/user-assets', d => {
+            $('kpi-assets').innerHTML = `
+                <div class="dh-kpi-value">${usd(d.total)}</div>
+                <div class="dh-kpi-meta">
+                    <span>${num(d.holders, 0)} کاربر دارای موجودی</span>
+                </div>
+                <div class="dh-kpi-foot flex-column align-items-start gap-1">
+                    <span>مسدود (برداشت/سفارش): <b>${num(d.locked)}</b></span>
+                    <span>کیف پول خود صرافی: <b>${num(d.exchangeTotal)}</b></span>
+                </div>`;
+
+            const list = $('user-assets');
+            if (!d.currencies.length) {
+                list.innerHTML = empty();
+                return;
+            }
+            list.innerHTML = `<div class="dh-list">${d.currencies.map(c => `
+                <div class="dh-list-item">
+                    ${logo(c.logo, c.symbol)}
+                    <div class="dh-list-main">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">${esc(c.symbol)}</span>
+                            <span class="fw-semibold font-number">${usd(c.usdt)}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-muted small">
+                            <span class="font-number">${esc(c.amount)} ${esc(c.symbol)} · ${num(c.holders, 0)} نفر</span>
+                            <span>${c.share}%</span>
+                        </div>
+                        <div class="dh-bar"><span style="width:${Math.max(c.share, 1)}%"></span></div>
+                    </div>
+                </div>`).join('')}</div>`;
+        }, $('user-assets'));
+    }
+
+    // ---------- action center ----------
+
+    function loadActions() {
+        return widget('actions', '/pending-actions', d => {
+            const total = $('actions-total');
+            total.textContent = d.total ? `${num(d.total, 0)} مورد` : 'همه چیز مرتب است';
+            total.className = `badge rounded-pill ${d.total ? 'bg-danger' : 'bg-label-success'}`;
+
+            if (!d.groups.length) {
+                $('actions-list').innerHTML = empty('موردی برای نمایش با دسترسی شما وجود ندارد');
+                return;
+            }
+
+            $('actions-list').innerHTML = d.groups.map(g => {
+                const active = g.count > 0;
+                return `
+                <button type="button" class="dh-action ${active ? 'is-active' : ''}" data-action-type="${esc(g.type)}" ${active ? '' : 'disabled'}>
+                    <span class="dh-icon dh-icon-sm bg-label-${active ? esc(g.color) : 'secondary'}"><i class="fa ${esc(g.icon)}"></i></span>
+                    <span class="dh-action-text">
+                        <span class="dh-action-label">${esc(g.label)}</span>
+                        <span class="dh-action-hint">${esc(g.hint)}</span>
+                    </span>
+                    ${active
+                        ? `<span class="badge rounded-pill bg-${esc(g.color)} dh-action-count">${num(g.count, 0)}</span><i class="fa fa-chevron-left dh-action-arrow"></i>`
+                        : '<i class="fa fa-circle-check text-success"></i>'}
+                </button>`;
+            }).join('');
+        }, $('actions-list'));
+    }
+
+    async function openAction(type) {
+        const modalEl = $('dh-action-modal');
+        const body = $('dh-action-body');
+        $('dh-action-title').textContent = 'در حال بارگذاری…';
+        body.innerHTML = Array(4).fill('<div class="dh-skeleton-row"><span class="dh-skeleton"></span></div>').join('');
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+        try {
+            const d = await getJson(`/pending-actions/${encodeURIComponent(type)}`);
+            $('dh-action-title').textContent = `${d.label} (${num(d.total, 0)})`;
+            $('dh-action-all').href = d.url;
+
+            if (!d.items.length) {
+                body.innerHTML = empty('موردی وجود ندارد');
+                return;
+            }
+
+            const more = d.total > d.items.length
+                ? `<div class="text-center text-muted small mt-3">${num(d.items.length, 0)} مورد از ${num(d.total, 0)} مورد نمایش داده شده است.</div>`
+                : '';
+
+            body.innerHTML = `<div class="dh-items">${d.items.map(item => `
+                <a class="dh-item" href="${esc(item.url)}" target="_blank" rel="noopener">
+                    ${item.logo ? logo(item.logo, item.symbol) : '<span class="dh-icon dh-icon-sm bg-label-primary"><i class="fa fa-ticket"></i></span>'}
+                    <div class="dh-item-main">
+                        <div class="dh-item-top">
+                            <span class="fw-semibold">${esc(item.title)}</span>
+                            <span class="badge bg-label-${esc(item.status_color)}">${esc(item.status)}</span>
+                        </div>
+                        <div class="dh-item-sub">
+                            <span>${esc(item.subtitle)}</span>
+                            ${item.amount !== null ? `<span class="font-number fw-medium">${esc(item.amount)} ${esc(item.symbol)}</span>` : ''}
+                        </div>
+                        ${item.reason ? `<div class="dh-item-reason"><i class="fa fa-circle-info"></i>${esc(item.reason)}</div>` : ''}
+                    </div>
+                    <span class="dh-item-time">${esc(item.time)}</span>
+                </a>`).join('')}</div>${more}`;
+        } catch (error) {
+            console.error('Pending action items failed:', error);
+            $('dh-action-title').textContent = 'خطا';
+            body.innerHTML = empty('خطا در بارگذاری جزئیات');
+            toastError('خطا در بارگذاری جزئیات اقدامات در انتظار');
+        }
+    }
+
+    // ---------- cash flow ----------
+
+    function loadCashFlow() {
+        return widget('cashflow', '/cash-flow', d => {
+            const netClass = d.totalNet >= 0 ? 'text-success' : 'text-danger';
+            $('cashflow-totals').innerHTML = `
+                <div><span class="dh-dot bg-success"></span>واریز <b>${num(d.totalDeposits)}</b></div>
+                <div><span class="dh-dot bg-danger"></span>برداشت <b>${num(d.totalWithdrawals)}</b></div>
+                <div><span class="dh-dot bg-primary"></span>خالص <b class="${netClass}">${num(d.totalNet)}</b></div>`;
+
+            renderChart('cashflow', $('cashflow-chart'), {
+                series: [
+                    { name: 'واریز', type: 'column', data: d.deposits },
+                    { name: 'برداشت', type: 'column', data: d.withdrawals },
+                    { name: 'خالص', type: 'line', data: d.net },
+                ],
+                chart: { height: 300, type: 'line' },
+                colors: ['#28C76F', '#EA5455', '#7367F0'],
+                plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
+                stroke: { width: [0, 0, 3], curve: 'smooth' },
+                dataLabels: { enabled: false },
+                legend: { show: false }, // the header strip is the legend
+                grid: { borderColor: css('--bs-border-color', '#eee'), strokeDashArray: 4 },
+                xaxis: { categories: d.labels },
+                yaxis: { labels: { formatter: v => compact(v) } },
+                tooltip: { shared: true, intersect: false, y: { formatter: v => `${num(v)} USDT` } },
             });
+        }, $('cashflow-chart'));
+    }
+
+    // ---------- top pairs ----------
+
+    function pairList(container, pairs, color) {
+        if (!pairs.length) {
+            container.innerHTML = empty('در ۷ روز اخیر معامله‌ای ثبت نشده');
+            return;
+        }
+        container.innerHTML = `<div class="dh-list">${pairs.map((p, i) => `
+            <div class="dh-list-item">
+                <span class="dh-rank bg-label-${color}">${i + 1}</span>
+                ${logo(p.logo, p.base)}
+                <div class="dh-list-main">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">${esc(p.pair)}</span>
+                        <span class="fw-semibold font-number">${usd(p.volume)}</span>
+                    </div>
+                    <div class="text-muted small">${num(p.trades, 0)} معامله</div>
+                    <div class="dh-bar dh-bar-${color}"><span style="width:${Math.max(p.share, 2)}%"></span></div>
+                </div>
+            </div>`).join('')}</div>`;
+    }
+
+    function loadPairs() {
+        return widget('pairs', '/top-trading-pairs', d => {
+            pairList($('top-spot-pairs'), d.spotPairs, 'primary');
+            pairList($('top-otc-pairs'), d.otcPairs, 'success');
+        }, $('top-spot-pairs'));
+    }
+
+    // ---------- OTC split ----------
+
+    function loadOtcSplit() {
+        return widget('otc-split', '/otc-split', d => {
+            const el = $('otc-split');
+            if (!d.buy.count && !d.sell.count) {
+                el.innerHTML = empty('در ۷ روز اخیر معامله OTC ثبت نشده');
+                return;
+            }
+            el.innerHTML = `
+                <div id="otc-split-chart"></div>
+                <div class="dh-split">
+                    <div><span class="dh-dot" style="background:#00CFE8"></span>خرید<b class="font-number">${num(d.buy.count, 0)}</b><small>${num(d.buy.volume)} USDT</small></div>
+                    <div><span class="dh-dot" style="background:#7367F0"></span>فروش<b class="font-number">${num(d.sell.count, 0)}</b><small>${num(d.sell.volume)} USDT</small></div>
+                </div>`;
+            renderChart('otc-split', $('otc-split-chart'), {
+                series: [d.buy.count, d.sell.count],
+                labels: ['خرید', 'فروش'],
+                chart: { type: 'donut', height: 210 },
+                colors: ['#00CFE8', '#7367F0'],
+                legend: { show: false },
+                dataLabels: { enabled: false },
+                stroke: { width: 0 },
+                plotOptions: {
+                    pie: {
+                        donut: {
+                            size: '72%',
+                            labels: {
+                                show: true,
+                                value: { formatter: v => num(v, 0) },
+                                total: { show: true, label: 'معاملات', formatter: w => num(w.globals.seriesTotals.reduce((a, b) => a + b, 0), 0) },
+                            },
+                        },
+                    },
+                },
+            });
+        }, $('otc-split'));
+    }
+
+    // ---------- financial summary ----------
+
+    function loadFinancial() {
+        const container = $('financial-content');
+        const request = ++financial.request;
+        container.classList.add('dh-loading');
+
+        return widget('financial', `/financial-summary?type=${financial.type}&period=${financial.period}`, d => {
+            if (request !== financial.request) return; // a newer tab/period was chosen meanwhile
+            container.classList.remove('dh-loading');
+
+            if (!d.items.length) {
+                container.innerHTML = empty('در این بازه داده‌ای ثبت نشده');
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="dh-stat-strip mb-3">
+                    <div>ارزش کل <b>${usd(d.total)}</b></div>
+                    <div>تعداد رکورد <b>${num(d.count, 0)}</b></div>
+                    <div>تعداد ارز <b>${num(d.items.length, 0)}</b></div>
+                </div>
+                <div class="dh-table-wrap">
+                    <table class="table dh-table mb-0">
+                        <thead><tr><th>ارز</th><th>مقدار</th><th>ارزش (USDT)</th><th>تعداد</th><th class="dh-share-col">سهم</th></tr></thead>
+                        <tbody>${d.items.map(i => `
+                            <tr>
+                                <td><div class="d-flex align-items-center gap-2">${logo(i.logo, i.symbol)}<span class="fw-semibold">${esc(i.symbol)}</span></div></td>
+                                <td class="font-number">${esc(i.amount)}</td>
+                                <td class="font-number fw-medium">${num(i.usdt)}</td>
+                                <td class="font-number">${num(i.count, 0)}</td>
+                                <td class="dh-share-col"><div class="d-flex align-items-center gap-2"><div class="dh-bar flex-grow-1"><span style="width:${Math.max(i.share, 1)}%"></span></div><small class="font-number">${i.share}%</small></div></td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+        }, container);
+    }
+
+    function bindFinancialControls() {
+        $('financial-tabs').addEventListener('click', e => {
+            const tab = e.target.closest('[data-type]');
+            if (!tab || tab.classList.contains('active')) return;
+            document.querySelectorAll('#financial-tabs .dh-tab').forEach(t => t.classList.toggle('active', t === tab));
+            financial.type = tab.dataset.type;
+            loadFinancial();
         });
 
-        // Auto refresh every 60 seconds
-        setInterval(() => {
-            loadKPIStats();
-            loadTopTradingPairs();
-        }, 60000);
-    });
+        $('financial-period').addEventListener('click', e => {
+            const button = e.target.closest('[data-period]');
+            if (!button || button.classList.contains('active')) return;
+            document.querySelectorAll('#financial-period .btn').forEach(b => b.classList.toggle('active', b === button));
+            financial.period = button.dataset.period;
+            loadFinancial();
+        });
+    }
 
+    // ---------- boot ----------
+
+    const loaders = {
+        users: loadUsers,
+        volume: loadVolume,
+        revenue: loadRevenue,
+        assets: loadAssets,
+        actions: loadActions,
+        cashflow: loadCashFlow,
+        pairs: loadPairs,
+        'otc-split': loadOtcSplit,
+        financial: loadFinancial,
+    };
+
+    function loadAll() {
+        Object.values(loaders).forEach(load => load());
+    }
+
+    function refreshLive() {
+        if (document.hidden) return;
+        loadUsers();
+        loadVolume();
+        loadRevenue();
+        loadActions();
+    }
+
+    function boot() {
+        bindFinancialControls();
+
+        document.addEventListener('click', e => {
+            const retry = e.target.closest('[data-retry]');
+            if (retry && loaders[retry.dataset.retry]) loaders[retry.dataset.retry]();
+
+            const action = e.target.closest('[data-action-type]');
+            if (action && !action.disabled) openAction(action.dataset.actionType);
+        });
+
+        $('dh-refresh').addEventListener('click', loadAll);
+
+        loadAll();
+        setInterval(refreshLive, REFRESH_MS);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
 })();
