@@ -35,6 +35,13 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.env') !== 'local') {
             URL::forceScheme('https');
         }
+
+        // LengthAwarePaginator builds links from request()->url(), which ignores
+        // URL::forceScheme and stays http when TLS ends at the proxy. Route the
+        // path through the URL generator so pagination hrefs match the page scheme.
+        Paginator::currentPathResolver(function () {
+            return url(request()->path());
+        });
         // Pulse's own gate allows everyone in local; deny by default so only the Spatie permission grants access.
         Gate::define('viewPulse', fn () => false);
         // Pulse data is recorded by api-service, so its user ids belong to App\Models\User, not Admin.

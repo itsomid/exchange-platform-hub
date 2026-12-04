@@ -519,6 +519,12 @@
             }
 
             function load(url) {
+                // Paginator hrefs can be absolute http:// behind the TLS proxy.
+                // Fetch the same path on the current origin so the browser does not
+                // block it as mixed content.
+                const resolved = new URL(url, window.location.href);
+                url = resolved.pathname + resolved.search + resolved.hash;
+
                 if (activeController) {
                     activeController.abort();
                 }
