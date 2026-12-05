@@ -68,7 +68,8 @@ class StockController extends Controller
             $result = $this->stockService->purchaseStockExternal($user, [
                 'stock_id' => $request->stock_id,
                 'amount' => $quantity,
-                'description' => '[External API] ' . ($request->description ?? 'خرید سهام از طریق External API')
+                'description' => '[External API] ' . ($request->description ?? 'خرید سهام از طریق External API'),
+                'system_name' => $system->name,
             ]);
 
             // Log API request with complete information after successful operation
