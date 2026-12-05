@@ -12,6 +12,7 @@ enum TransactionTypeEnum: string
     case FEE = 'fee';
     case REF_EXCHANGE = 'ref_exchange';
     case BOT = 'bot';
+    case REWARD = 'reward';
 
     const array TYPE_LABEL = [
         self::BUY->value => 'دریافت',
@@ -22,6 +23,7 @@ enum TransactionTypeEnum: string
         self::FEE->value => 'کارمزد',
         self::REF_EXCHANGE->value => 'صرافی مرجع',
         self::BOT->value => 'ربات معاملاتی',
+        self::REWARD->value => 'پاداش',
     ];
 
     const array TYPE_COLOR = [
@@ -33,6 +35,7 @@ enum TransactionTypeEnum: string
         self::FEE->value => 'info',
         self::REF_EXCHANGE->value => 'info',
         self::BOT->value => 'warning',
+        self::REWARD->value => 'success',
     ];
 
     const array TYPE_ICON = [
@@ -44,6 +47,7 @@ enum TransactionTypeEnum: string
         self::FEE->value => 'hand-holding-dollar',
         self::REF_EXCHANGE->value => 'hand-holding-dollar',
         self::BOT->value => 'robot',
+        self::REWARD->value => 'gift',
     ];
 
     public function label(): string

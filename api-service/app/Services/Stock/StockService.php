@@ -125,7 +125,7 @@ class StockService
 
     /**
      * External purchase flow. Wallet balances are not changed.
-     * Writes the stock ledger (user buy + exchange sell) so the contract has transactions.
+     * Writes one user reward transaction so the contract has a ledger row.
      */
     public function purchaseStockExternal(User $user, array $data)
     {
@@ -175,19 +175,11 @@ class StockService
     }
 
     /**
-     * Ledger rows for an external stock purchase. Wallet balances stay as they are.
+     * One user-side reward row for an external stock purchase. Wallet balances stay as they are.
      */
     private function recordExternalPurchaseTransactions(User $user, StockContract $stockContract, ?string $systemName): void
     {
-        $exchangeUserId = (int) config('bitexroom.user_id');
         $userWallet = $this->walletRepository->getOrCreateWallet($user->id, 'USDT');
-        $exchangeWallet = $this->walletRepository->getOneByCurrency('USDT', $exchangeUserId);
-
-        if ($exchangeUserId < 1 || $exchangeWallet === null) {
-            throw new \RuntimeException('کیف پول USDT صرافی برای ثبت تراکنش خرید سهام پیدا نشد.');
-        }
-
-        $amount = bcadd((string) $stockContract->total_value, '0', 8);
         $via = 'از طریق API خارجی'
             .(filled($systemName) ? ' ('.$systemName.')' : '');
 
@@ -196,32 +188,13 @@ class StockService
                 ->setUserId($user->id)
                 ->setWalletId($userWallet->id)
                 ->setStockContractId($stockContract->id)
-                ->setType(TransactionTypeEnum::BUY)
+                ->setType(TransactionTypeEnum::REWARD)
                 ->setSubtype(TransactionSubTypeEnum::STOCK)
                 ->setStatus(TransactionStatusEnum::SUCCESS)
-                ->setAmount(bcsub('0', $amount, 8))
+                ->setAmount('0')
                 ->setCoinPrice('1')
                 ->setBalance((string) $userWallet->balance)
-                ->setDescription('خرید سهام به شماره قرارداد '.$stockContract->contract_number.' '.$via)
-        );
-
-        $this->transactionRepository->create(
-            resolve(CreateTransactionRequestDTO::class)
-                ->setUserId($exchangeUserId)
-                ->setWalletId($exchangeWallet->id)
-                ->setStockContractId($stockContract->id)
-                ->setType(TransactionTypeEnum::SELL)
-                ->setSubtype(TransactionSubTypeEnum::STOCK)
-                ->setStatus(TransactionStatusEnum::SUCCESS)
-                ->setAmount($amount)
-                ->setCoinPrice('1')
-                ->setBalance((string) $exchangeWallet->balance)
-                ->setDescription(sprintf(
-                    'بابت خرید سهام شماره %s توسط %s %s',
-                    $stockContract->contract_number,
-                    $user->fullname(),
-                    $via
-                ))
+                ->setDescription('پاداش سهام به شماره قرارداد '.$stockContract->contract_number.' '.$via)
         );
     }
 

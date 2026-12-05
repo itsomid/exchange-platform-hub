@@ -8,6 +8,7 @@ return [
         \App\Enums\TransactionTypeEnum::FEE->name => 'fee',
         \App\Enums\TransactionTypeEnum::SELL->name => 'sell',
         \App\Enums\TransactionTypeEnum::REFERRAL->name => 'referral',
+        \App\Enums\TransactionTypeEnum::REWARD->name => 'reward',
     ],
     'transaction-status' => [
         \App\Enums\TransactionStatusEnum::SUCCESS->name => 'success',

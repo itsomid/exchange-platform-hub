@@ -8,6 +8,7 @@ return [
         \App\Enums\TransactionTypeEnum::FEE->name => 'کارمزد',
         \App\Enums\TransactionTypeEnum::SELL->name => 'فروش',
         \App\Enums\TransactionTypeEnum::REFERRAL->name => 'معرفی دوستان',
+        \App\Enums\TransactionTypeEnum::REWARD->name => 'پاداش',
     ],
     'transaction-status' => [
         \App\Enums\TransactionStatusEnum::SUCCESS->name => 'موفق',

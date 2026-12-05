@@ -12,4 +12,5 @@ enum TransactionTypeEnum: string
     case FEE = 'fee';
     case REF_EXCHANGE = 'ref_exchange';
     case BOT = 'bot';
+    case REWARD = 'reward';
 }

@@ -22,28 +22,10 @@ class BackfillExternalStockPurchaseTransactions extends Command
                             {--force : Skip the confirmation prompt}
                             {--system= : Only contracts from this api_system.systems id}';
 
-    protected $description = 'Insert the missing stock ledger rows for completed external API purchases. Does not change wallet balances.';
+    protected $description = 'Insert one reward transaction per completed external API stock purchase. Does not change wallet balances.';
 
     public function handle(): int
     {
-        $exchangeUserId = (int) config('bitexroom.user_id');
-        if ($exchangeUserId < 1) {
-            $this->error('BITEXROOM_USER_ID / config(bitexroom.user_id) is missing or invalid. Aborting.');
-
-            return self::FAILURE;
-        }
-
-        $exchangeWallet = Wallet::query()
-            ->where('user_id', $exchangeUserId)
-            ->where('currency_symbol', 'USDT')
-            ->first();
-
-        if ($exchangeWallet === null) {
-            $this->error("Exchange USDT wallet for user_id {$exchangeUserId} was not found. Aborting.");
-
-            return self::FAILURE;
-        }
-
         $requests = $this->completedPurchases();
         $this->info('Completed external stock purchases: '.$requests->count());
 
@@ -127,7 +109,7 @@ class BackfillExternalStockPurchaseTransactions extends Command
         $this->info('Contracts to backfill: '.$ready->count());
         $this->info('Total value: '.number_format($totalValue, 2, '.', ''));
         $this->info('USDT wallets that will be created at balance 0: '.$walletsToCreate);
-        $this->comment('Wallet balances are not changed. Each contract gets a user buy and an exchange sell.');
+        $this->comment('Wallet balances are not changed. Each contract gets one user reward transaction.');
         $this->newLine();
 
         if ($ready->isNotEmpty()) {
@@ -169,7 +151,7 @@ class BackfillExternalStockPurchaseTransactions extends Command
 
         try {
             foreach ($ready as $row) {
-                $wrote = DB::transaction(function () use ($row, $exchangeWallet, $exchangeUserId) {
+                $wrote = DB::transaction(function () use ($row) {
                     /** @var StockContract $contract */
                     $contract = $row['contract'];
 
@@ -192,7 +174,7 @@ class BackfillExternalStockPurchaseTransactions extends Command
                         ]
                     );
 
-                    $this->insertPair($contract, $userWallet, $exchangeWallet, $exchangeUserId, $row['system_name']);
+                    $this->insertReward($contract, $userWallet, $row['system_name']);
 
                     return true;
                 });
@@ -212,13 +194,12 @@ class BackfillExternalStockPurchaseTransactions extends Command
             return self::FAILURE;
         }
 
-        Log::info('stock:backfill-external-purchase-transactions inserted ledger rows', [
+        Log::info('stock:backfill-external-purchase-transactions inserted reward rows', [
             'contracts' => $created,
-            'exchange_user_id' => $exchangeUserId,
             'system_id' => $this->option('system'),
         ]);
 
-        $this->info("Done. {$created} contract(s), ".($created * 2).' transaction row(s). Wallet balances were not changed.');
+        $this->info("Done. {$created} contract(s), {$created} reward transaction(s). Wallet balances were not changed.");
 
         return self::SUCCESS;
     }
@@ -239,42 +220,22 @@ class BackfillExternalStockPurchaseTransactions extends Command
             ->get();
     }
 
-    private function insertPair(
-        StockContract $contract,
-        Wallet $userWallet,
-        Wallet $exchangeWallet,
-        int $exchangeUserId,
-        ?string $systemName
-    ): void {
-        $amount = bcadd((string) $contract->total_value, '0', 8);
+    private function insertReward(StockContract $contract, Wallet $userWallet, ?string $systemName): void
+    {
         $via = 'از طریق API خارجی'
             .(filled($systemName) ? ' ('.$systemName.')' : '');
-        $buyer = trim((string) $contract->user?->fullname()) ?: ('user #'.$contract->user_id);
 
         $this->insertTransaction([
             'user_id' => $contract->user_id,
             'wallet_id' => $userWallet->id,
             'stock_contract_id' => $contract->id,
-            'amount' => bcsub('0', $amount, 8),
+            'amount' => '0',
             'balance' => (string) $userWallet->balance,
             'coin_price' => '1',
-            'type' => TransactionTypeEnum::BUY,
+            'type' => TransactionTypeEnum::REWARD,
             'subtype' => TransactionSubTypeEnum::STOCK,
             'status' => TransactionStatusEnum::SUCCESS,
-            'description' => 'خرید سهام به شماره قرارداد '.$contract->contract_number.' '.$via,
-        ], $contract);
-
-        $this->insertTransaction([
-            'user_id' => $exchangeUserId,
-            'wallet_id' => $exchangeWallet->id,
-            'stock_contract_id' => $contract->id,
-            'amount' => $amount,
-            'balance' => (string) $exchangeWallet->balance,
-            'coin_price' => '1',
-            'type' => TransactionTypeEnum::SELL,
-            'subtype' => TransactionSubTypeEnum::STOCK,
-            'status' => TransactionStatusEnum::SUCCESS,
-            'description' => sprintf('بابت خرید سهام شماره %s توسط %s %s', $contract->contract_number, $buyer, $via),
+            'description' => 'پاداش سهام به شماره قرارداد '.$contract->contract_number.' '.$via,
         ], $contract);
     }
 
