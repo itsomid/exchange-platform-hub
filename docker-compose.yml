@@ -100,6 +100,7 @@ services:
     container_name: database
     restart: unless-stopped
     tty: true
+    command: [ "--disable-log-bin" ]
     ports:
       - 3307:3306
     env_file:
