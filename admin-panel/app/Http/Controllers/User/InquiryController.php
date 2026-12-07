@@ -83,7 +83,13 @@ class InquiryController extends Controller
         $stockContracts = StockContract::query()->whereUserId($user->id)->with(['stock', 'transactions'])->orderBy('created_at', 'desc')->take(5)->get();
         $totalStockOrdersCount = StockContract::query()->whereUserId($user->id)->count();
 
-        $wallets = $user->wallets()->with(['walletChains', 'currency.chains'])->get();
+        $wallets = $user->wallets()->with([
+            'walletChains',
+            'currency.chains',
+            'lockedBalanceDetails' => function ($query) {
+                $query->with(['withdrawal', 'spot', 'admin'])->orderByDesc('created_at')->orderByDesc('id');
+            },
+        ])->get();
 
         $totalAssetsValue = $this->walletService->totalAssetsValue($user);
         $totalAvailableAssetsValue = $this->walletService->totalAvailableAssetsValue($user);

@@ -58,6 +58,13 @@ class LockedBalanceDetailController extends Controller
             });
         }
 
+        if ($request->filled('currency')) {
+            $symbol = strtoupper(trim((string) $request->input('currency')));
+            $query->whereHas('wallet', function ($q) use ($symbol) {
+                $q->whereRaw('upper(currency_symbol) = ?', [$symbol]);
+            });
+        }
+
         // Type filter
         if ($request->filled('type')) {
             $query->where('type', $request->type);

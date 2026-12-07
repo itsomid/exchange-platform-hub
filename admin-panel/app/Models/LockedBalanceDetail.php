@@ -55,6 +55,32 @@ class LockedBalanceDetail extends Model
     }
 
     // Helper methods
+    public function isRelease(): bool
+    {
+        return bccomp((string) $this->amount, '0', 8) === -1;
+    }
+
+    public function reasonText(): string
+    {
+        $description = trim((string) $this->description);
+        if ($description !== '') {
+            return $description;
+        }
+
+        return match ($this->type) {
+            LockedBalanceTypeEnum::WITHDRAWAL => $this->withdrawal_id
+                ? 'مسدودسازی بابت برداشت #'.$this->withdrawal_id
+                : 'مسدودسازی بابت برداشت',
+            LockedBalanceTypeEnum::SPOT => $this->spot_order_id
+                ? 'مسدودسازی بابت سفارش اسپات #'.$this->spot_order_id
+                : 'مسدودسازی بابت سفارش اسپات',
+            LockedBalanceTypeEnum::ADMIN => $this->admin
+                ? 'مسدودسازی توسط '.$this->admin->fullname()
+                : 'مسدودسازی توسط ادمین',
+            default => 'دلیل این مسدودی ثبت نشده است',
+        };
+    }
+
     public function getTypeLabel(): string
     {
         return $this->type->label();

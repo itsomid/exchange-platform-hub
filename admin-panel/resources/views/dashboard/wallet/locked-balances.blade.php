@@ -26,6 +26,11 @@
                                 : '' }}"></x-user-selection-component>
                     </div>
                     <div class="col-md-3">
+                        <label class="form-label">ارز</label>
+                        <input type="text" class="form-control" name="currency" value="{{ request('currency') }}"
+                            placeholder="نماد ارز، مثل USDT" style="text-transform: uppercase;">
+                    </div>
+                    <div class="col-md-3">
                         <label class="form-label">نوع</label>
                         <select class="form-select" name="type">
                             <option value="">همه انواع</option>
@@ -70,6 +75,22 @@
             </form>
         </div>
     </div>
+
+    @if (request()->filled('user') || request()->filled('currency'))
+        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+                <i class="fa-regular fa-filter me-1"></i>
+                فقط رکوردهای
+                @if (request()->filled('currency'))
+                    ارز <strong>{{ strtoupper(request('currency')) }}</strong>
+                @endif
+                @if (request()->filled('user'))
+                    کاربر <strong>#{{ request('user') }}</strong>
+                @endif
+            </span>
+            <a href="{{ route('admin.locked-balance.index') }}" class="alert-link">نمایش همه</a>
+        </div>
+    @endif
 
     <!-- Data Table -->
     <div class="card">

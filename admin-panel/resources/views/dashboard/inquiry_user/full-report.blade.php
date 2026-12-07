@@ -141,14 +141,19 @@
                                     <td class="text-black font-number">
                                         {{ formatNumberTrimZeros($wallet->balance) }}</td>
                                     <td class="font-number">
-                                        {{ formatNumberTrimZeros(bcsub($wallet->balance, $wallet->locked_balance, 8)) }}
-                                        <br>
-                                        @if ($wallet->locked_balance > 0)
-                                            <small class="text-danger">
-                                                {{ formatNumberTrimZeros($wallet->locked_balance) }}
-                                                <i class="fa-regular fa-lock"></i>
-                                            </small>
-                                        @endif
+                                        <div class="d-flex flex-column align-items-start">
+                                            <span>{{ formatNumberTrimZeros(bcsub($wallet->balance, $wallet->locked_balance, 8)) }}</span>
+                                            @if ($wallet->locked_balance > 0)
+                                                <button type="button" class="locked-balance-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#locked-reason-{{ $wallet->id }}"
+                                                    title="مشاهده دلیل مسدودی"
+                                                    aria-label="مشاهده دلیل مسدودی {{ $wallet->currency_symbol }}">
+                                                    <i class="fa-regular fa-lock" aria-hidden="true"></i>
+                                                    <span class="font-number">{{ formatNumberTrimZeros($wallet->locked_balance) }}</span>
+                                                </button>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="font-number">{{ formatNumberTrimZeros($wallet->assetValue) }}</td>
                                     <td>
@@ -278,6 +283,17 @@
                     </table>
                 </div>
             </div>
+
+            @foreach ($walletsWithAssetsValues as $wallet)
+                @if ($wallet->locked_balance > 0)
+                    @push('modals')
+                        @include('dashboard.inquiry_user.partials.locked-balance-modal', [
+                            'wallet' => $wallet,
+                            'user' => $user,
+                        ])
+                    @endpush
+                @endif
+            @endforeach
         </div>
     </div>
 

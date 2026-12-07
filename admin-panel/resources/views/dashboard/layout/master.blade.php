@@ -142,6 +142,7 @@
         <div class="drag-target"></div>
     </div>
     <!-- / Layout wrapper -->
+    @stack('modals')
     @include('dashboard.layout.avatar_modal')
     <!-- Core JS -->
     <script src="{{ asset('js/jquery-3.7.1.min.js') }}"></script>
