@@ -43,17 +43,54 @@
                         </div>
                     </form>
 
-                    <div class="border rounded p-3 mb-4 d-flex align-items-center">
-                        <span class="badge bg-label-success rounded p-2 me-3">
-                            <i class="fas fa-wallet fa-lg"></i>
-                        </span>
-                        <div>
-                            <div class="text-muted small">مجموع موجودی آزاد کاربران (USDT)</div>
-                            <div class="h4 mb-0 fw-bold text-success font-number" dir="ltr">
-                                {{ formatNumberTrimZeros($totalFreeBalance, 4) }}
+                    <div class="row g-3 mb-2">
+                        <div class="col-lg-4">
+                            <div class="border rounded p-3 h-100 d-flex align-items-center">
+                                <span class="badge bg-label-success rounded p-2 me-3">
+                                    <i class="fas fa-wallet fa-lg"></i>
+                                </span>
+                                <div>
+                                    <div class="text-muted small">آزاد کاربران دارای سفارش (USDT)</div>
+                                    <div class="h4 mb-0 fw-bold text-success font-number" dir="ltr">
+                                        {{ formatNumberTrimZeros($totalFreeBalance, 4) }}
+                                    </div>
+                                    <div class="text-muted small mt-1">{{ number_format($freeBalanceWithOrdersUsers) }} کاربر — حداقل یک سفارش ربات دارند</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="border rounded p-3 h-100 d-flex align-items-center">
+                                <span class="badge bg-label-warning rounded p-2 me-3">
+                                    <i class="fas fa-user-clock fa-lg"></i>
+                                </span>
+                                <div>
+                                    <div class="text-muted small">آزاد کاربران بدون سفارش (USDT)</div>
+                                    <div class="h4 mb-0 fw-bold text-warning font-number" dir="ltr">
+                                        {{ formatNumberTrimZeros($freeBalanceWithoutOrders, 4) }}
+                                    </div>
+                                    <div class="text-muted small mt-1">{{ number_format($freeBalanceWithoutOrdersUsers) }} کاربر — کیف پول ربات دارند ولی در جدول پایین نیستند</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="border border-primary rounded p-3 h-100 d-flex align-items-center">
+                                <span class="badge bg-label-primary rounded p-2 me-3">
+                                    <i class="fas fa-layer-group fa-lg"></i>
+                                </span>
+                                <div>
+                                    <div class="text-muted small">مجموع آزاد همه کاربران ربات (USDT)</div>
+                                    <div class="h4 mb-0 fw-bold text-primary font-number" dir="ltr">
+                                        {{ formatNumberTrimZeros($totalFreeBalanceAll, 4) }}
+                                    </div>
+                                    <div class="text-muted small mt-1">{{ number_format($freeBalanceAllUsers) }} کاربر — جمع دو کارت بالا</div>
+                                </div>
                             </div>
                         </div>
                     </div>
+                    <p class="text-muted small mb-4">
+                        این سه عدد از فیلتر کوین و کاربر اثر نمی‌گیرند.
+                        فقط USDT آزاد است (موجودی منهای مبلغ قفل‌شده)؛ پولی که ربات با آن کوین خریده داخل این جمع نیست.
+                    </p>
 
                     {{-- Table --}}
                     <div class="table-responsive">

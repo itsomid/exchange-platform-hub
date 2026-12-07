@@ -27,6 +27,9 @@ class BotOrderControllerTest extends TestCase
             ['persian_name' => 'مدیریت ربات معاملاتی']);
 
         $this->admin = Admin::factory()->create();
+        // Factory insert omits DB defaults, so is_active stays null on the
+        // in-memory model and the activation middleware logs the admin out.
+        $this->admin->refresh();
         $this->admin->givePermissionTo('bot-management');
     }
 
@@ -116,6 +119,90 @@ class BotOrderControllerTest extends TestCase
         $this->assertEquals(10.0, (float) $rows->items()[1]->free_balance);
         $this->assertSame('free_balance', $response->viewData('sort'));
         $this->assertSame('desc', $response->viewData('dir'));
+    }
+
+    public function test_index_total_free_balance_sums_every_user_not_the_current_page(): void
+    {
+        foreach (range(1, 21) as $i) {
+            $user = User::factory()->create();
+            BotOrder::create([
+                'user_id' => $user->id,
+                'batch_uuid' => Str::uuid(),
+                'total_amount_usdt' => '10.00000000',
+                'alpha_snapshot' => '0.15',
+                'status' => 'PENDING',
+                'triggered_by' => 'MANUAL',
+            ]);
+            BotWallet::create([
+                'user_id' => $user->id,
+                'balance' => '10.00000000',
+                'principal_balance' => '10.00000000',
+                'profit_balance' => '0.00000000',
+                'locked_balance' => '0.00000000',
+            ]);
+
+            if ($i === 1) {
+                BotOrder::create([
+                    'user_id' => $user->id,
+                    'batch_uuid' => Str::uuid(),
+                    'total_amount_usdt' => '10.00000000',
+                    'alpha_snapshot' => '0.15',
+                    'status' => 'PENDING',
+                    'triggered_by' => 'MANUAL',
+                ]);
+                $filteredUserId = $user->id;
+            }
+        }
+
+        $overLocked = User::factory()->create();
+        BotOrder::create([
+            'user_id' => $overLocked->id,
+            'batch_uuid' => Str::uuid(),
+            'total_amount_usdt' => '10.00000000',
+            'alpha_snapshot' => '0.15',
+            'status' => 'PENDING',
+            'triggered_by' => 'MANUAL',
+        ]);
+        BotWallet::create([
+            'user_id' => $overLocked->id,
+            'balance' => '10.00000000',
+            'principal_balance' => '10.00000000',
+            'profit_balance' => '0.00000000',
+            'locked_balance' => '15.00000000',
+        ]);
+
+        $noOrder = User::factory()->create();
+        BotWallet::create([
+            'user_id' => $noOrder->id,
+            'balance' => '1000.00000000',
+            'principal_balance' => '1000.00000000',
+            'profit_balance' => '0.00000000',
+            'locked_balance' => '0.00000000',
+        ]);
+
+        $noOrderFullyLocked = User::factory()->create();
+        BotWallet::create([
+            'user_id' => $noOrderFullyLocked->id,
+            'balance' => '50.00000000',
+            'principal_balance' => '50.00000000',
+            'profit_balance' => '0.00000000',
+            'locked_balance' => '50.00000000',
+        ]);
+
+        $response = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.bot.order.index', ['user' => $filteredUserId]))
+            ->assertOk()
+            ->assertSee('آزاد کاربران دارای سفارش')
+            ->assertSee('آزاد کاربران بدون سفارش')
+            ->assertSee('مجموع آزاد همه کاربران ربات');
+
+        $this->assertEquals(210.0, (float) $response->viewData('totalFreeBalance'));
+        $this->assertSame(21, $response->viewData('freeBalanceWithOrdersUsers'));
+        $this->assertEquals(1000.0, (float) $response->viewData('freeBalanceWithoutOrders'));
+        $this->assertSame(1, $response->viewData('freeBalanceWithoutOrdersUsers'));
+        $this->assertEquals(1210.0, (float) $response->viewData('totalFreeBalanceAll'));
+        $this->assertSame(22, $response->viewData('freeBalanceAllUsers'));
+        $this->assertCount(1, $response->viewData('rows'));
     }
 
     public function test_index_ignores_invalid_sort_and_defaults_to_last_order(): void

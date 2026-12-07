@@ -89,9 +89,9 @@ class BotOrderController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        // Grand total of the free-balance column: every user with a bot order,
-        // one wallet per user, independent of the current page and search filters.
-        $totalFreeBalance = DB::query()
+        // Unlocked bot-wallet USDT, one row per user. The order join multiplies
+        // rows, so free balance is computed after GROUP BY (see $freeBalanceSql).
+        $freeByUserWithOrders = DB::query()
             ->fromSub(
                 BotOrder::query()
                     ->join('users', 'users.id', '=', 'bot_orders.user_id')
@@ -102,9 +102,42 @@ class BotOrderController extends Controller
                 'user_free_balances'
             )
             ->selectRaw('COALESCE(SUM(free_balance), 0) as total')
-            ->value('total');
+            ->selectRaw('COALESCE(SUM(CASE WHEN free_balance > 0 THEN 1 ELSE 0 END), 0) as users')
+            ->first();
 
-        return view('dashboard.bot.orders.index', compact('rows', 'sort', 'dir', 'currencies', 'totalFreeBalance'));
+        // Wallets with no bot_orders row never reach the table or the card above.
+        // One wallet per user (unique), so no GROUP BY is required.
+        $walletFreeSql = 'CASE WHEN (COALESCE(balance, 0) - COALESCE(locked_balance, 0)) > 0 THEN (COALESCE(balance, 0) - COALESCE(locked_balance, 0)) ELSE 0 END';
+        $freeWithoutOrders = DB::table('bot_wallets')
+            ->whereNotExists(function ($query) {
+                $query->selectRaw('1')
+                    ->from('bot_orders')
+                    ->whereColumn('bot_orders.user_id', 'bot_wallets.user_id');
+            })
+            ->selectRaw('COALESCE(SUM(' . $walletFreeSql . '), 0) as total')
+            ->selectRaw('COALESCE(SUM(CASE WHEN (COALESCE(balance, 0) - COALESCE(locked_balance, 0)) > 0 THEN 1 ELSE 0 END), 0) as users')
+            ->first();
+
+        // Independent of the current page and search filters.
+        $totalFreeBalance = $freeByUserWithOrders->total;
+        $freeBalanceWithOrdersUsers = (int) $freeByUserWithOrders->users;
+        $freeBalanceWithoutOrders = $freeWithoutOrders->total;
+        $freeBalanceWithoutOrdersUsers = (int) $freeWithoutOrders->users;
+        $totalFreeBalanceAll = bcadd((string) $totalFreeBalance, (string) $freeBalanceWithoutOrders, 8);
+        $freeBalanceAllUsers = $freeBalanceWithOrdersUsers + $freeBalanceWithoutOrdersUsers;
+
+        return view('dashboard.bot.orders.index', compact(
+            'rows',
+            'sort',
+            'dir',
+            'currencies',
+            'totalFreeBalance',
+            'freeBalanceWithOrdersUsers',
+            'freeBalanceWithoutOrders',
+            'freeBalanceWithoutOrdersUsers',
+            'totalFreeBalanceAll',
+            'freeBalanceAllUsers',
+        ));
     }
 
     /**
