@@ -1,0 +1,45 @@
+---
+description: Sortable admin table headers must use x-sortable-th with clear-sort
+globs: admin-panel/resources/views/**/*.blade.php
+alwaysApply: false
+---
+
+# Sortable Table Headers
+
+When building or editing an admin listing table with column sorting via `sort` / `dir` query params, use the shared Blade component — do not hand-roll header markup.
+
+## Required component
+
+```blade
+<x-sortable-th
+    :column="$column"
+    :label="$label"
+    :sort="$sort"
+    :dir="$dir"
+    route="admin.example.index"
+/>
+```
+
+- Component: `admin-panel/resources/views/components/sortable-th.blade.php`
+- Reference usage: `admin-panel/resources/views/dashboard/bot/orders/index.blade.php`
+- Optional: `:route-params="['user' => $userId]"` when the index route needs path/query extras beyond the current request
+
+## Behavior the component already provides
+
+- Toggle asc/desc on click
+- Active sort shows arrow; inactive shows muted sort icon
+- When `sort` is explicitly in the query string, show a small purple filled circle (`#696cff`) with white × beside the title to clear sort (removes `sort` + `dir`, keeps other filters)
+- Keep title + icons on one line (`text-nowrap` + flex)
+
+## Controller contract
+
+- Accept `sort` / `dir` query params
+- Whitelist sortable columns
+- Default sort/dir when params are missing (clear button returns to that default)
+- Pass `$sort` and `$dir` to the view
+
+## Do not
+
+- Copy-paste raw `<th>` sort links without the clear button
+- Put the clear control under the title or outside the header flex row
+- Show the clear button when the user has not explicitly sorted (`request()->filled('sort')` is false)

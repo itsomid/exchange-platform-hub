@@ -45,6 +45,33 @@ When building any new data table in the admin panel, follow the design pattern u
 - `admin-panel/resources/views/dashboard/spot_order/index.blade.php` (user orders list)
 - `admin-panel/resources/views/dashboard/transaction/index.blade.php` (transaction list)
 
+### Sortable Columns
+
+When a listing table supports column sorting via `sort` / `dir` query params, **always** use `<x-sortable-th>` for every sortable header. Do not hand-roll sort links.
+
+```blade
+<x-sortable-th
+    :column="$column"
+    :label="$label"
+    :sort="$sort"
+    :dir="$dir"
+    route="admin.example.index"
+/>
+```
+
+- Component: `admin-panel/resources/views/components/sortable-th.blade.php`
+- Reference: `admin-panel/resources/views/dashboard/bot/orders/index.blade.php`
+- Cursor rule: `.cursor/rules/sortable-table-headers.mdc`
+
+Required behavior (provided by the component):
+
+- Click toggles asc/desc; inactive columns show a muted sort icon
+- When the user has explicitly sorted (`?sort=` in the URL), show a small purple filled circle (`#696cff`) with a white × beside the title to clear sort
+- Clear removes `sort` + `dir` only (keeps filters) and returns the table to the controller default order
+- Title, sort icon, and clear button stay on one horizontal line
+
+Controller must whitelist sortable columns, default `sort`/`dir` when missing, and pass `$sort` / `$dir` to the view.
+
 ### AJAX Notifications
 
 When making AJAX requests, use **Toastify** for success/error feedback. Follow the pattern used in `admin-panel/resources/views/dashboard/bot/signals/index.blade.php`:
@@ -87,12 +114,13 @@ When building filters for any listing page, follow the filter pattern used in th
 
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
 
-Before implementing:
+Before implementing, every model must follow `.cursor/rules/ask-when-ambiguous.mdc`:
 
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
+- If the request is ambiguous, stop and ask. Do not pick an interpretation and implement it.
+- If multiple interpretations exist, name them and wait. Do not present them and then code anyway.
+- Use the AskQuestion tool when the choices are known. Otherwise ask one direct question and end the turn.
 - If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+- Proceed without asking only for a trivial, obvious change, or when a project rule already decides it. State that assumption in one line, then continue.
 
 ## 2. Simplicity First
 

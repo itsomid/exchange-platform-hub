@@ -107,29 +107,13 @@
             'auto_trade' => 'وضعیت ربات',
             'last_order_at' => 'آخرین سفارش',
         ] as $column => $label)
-                                        @php
-                                            $isActive = $sort === $column;
-                                            $nextDir = $isActive && $dir === 'desc' ? 'asc' : 'desc';
-                                            $href = route(
-                                                'admin.bot.order.index',
-                                                array_merge(request()->except(['page', 'sort', 'dir']), [
-                                                    'sort' => $column,
-                                                    'dir' => $nextDir,
-                                                ]),
-                                            );
-                                        @endphp
-                                        <th>
-                                            <a href="{{ $href }}"
-                                                class="text-body text-nowrap text-decoration-none">
-                                                {{ $label }}
-                                                @if ($isActive)
-                                                    <i
-                                                        class="fas {{ $dir === 'asc' ? 'fa-arrow-up' : 'fa-arrow-down' }} text-primary fa-xs"></i>
-                                                @else
-                                                    <i class="fas fa-sort text-muted fa-xs"></i>
-                                                @endif
-                                            </a>
-                                        </th>
+                                        <x-sortable-th
+                                            :column="$column"
+                                            :label="$label"
+                                            :sort="$sort"
+                                            :dir="$dir"
+                                            route="admin.bot.order.index"
+                                        />
                                     @endforeach
                                     <th>عملیات</th>
                                 </tr>
