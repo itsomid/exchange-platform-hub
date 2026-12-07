@@ -134,6 +134,7 @@ Route::prefix('/spot')->group(function () {
 
 // Auto-Trade Bot
 Route::prefix('/bot')->name('bot.')->group(function () {
+    Route::get('/public-info', [\App\Http\Controllers\Bot\V1\OnboardingController::class, 'publicInfo'])->name('public-info')->withoutMiddleware(['auth:sanctum', 'verified']);
     Route::get('/onboarding', [\App\Http\Controllers\Bot\V1\OnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('/accept-terms', [\App\Http\Controllers\Bot\V1\OnboardingController::class, 'accept'])->name('onboarding.accept');
 

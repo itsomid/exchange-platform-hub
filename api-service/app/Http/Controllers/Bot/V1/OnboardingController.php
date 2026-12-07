@@ -31,6 +31,16 @@ class OnboardingController extends Controller
         ]);
     }
 
+    // Public (no auth): only what the marketing landing page needs.
+    public function publicInfo(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json([
+            'data' => [
+                'min_deposit_usdt' => (float) BotGlobalSettings::current()->min_deposit_usdt,
+            ],
+        ]);
+    }
+
     public function accept(AcceptTermsRequest $request): \Illuminate\Http\JsonResponse
     {
         $settings = BotUserSettings::firstOrCreate(
