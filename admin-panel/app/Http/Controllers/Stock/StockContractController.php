@@ -184,8 +184,21 @@ class StockContractController extends Controller
 
             $this->walletService->increaseBalance($this->exchangeUserId, 'USDT', $totalValue);
         } else {
-            // For GIFT type, create contract without wallet operations
             $contract = StockContract::create($contractData);
+            $rewardWallet = $this->walletRepository->getOrCreateWallet((int) $request['user_id'], 'USDT');
+            Transaction::create([
+                'user_id' => $request['user_id'],
+                'wallet_id' => $rewardWallet->id,
+                'admin_id' => auth()->id(),
+                'stock_contract_id' => $contract->id,
+                'amount' => 0,
+                'balance' => $rewardWallet->balance,
+                'coin_price' => '1',
+                'type' => TransactionTypeEnum::REWARD,
+                'subtype' => TransactionSubTypeEnum::STOCK,
+                'status' => TransactionStatusEnum::SUCCESS,
+                'description' => 'پاداش سهام به شماره قرارداد '.$contract->contract_number,
+            ]);
         }
 
         // Decrease available quantity after successful contract creation

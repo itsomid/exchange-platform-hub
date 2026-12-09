@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\ApiRequestType;
+use App\Enums\StockTypeEnum;
 use App\Enums\TransactionStatusEnum;
 use App\Enums\TransactionSubTypeEnum;
 use App\Enums\TransactionTypeEnum;
@@ -22,14 +23,16 @@ class BackfillExternalStockPurchaseTransactions extends Command
                             {--force : Skip the confirmation prompt}
                             {--system= : Only contracts from this api_system.systems id}';
 
-    protected $description = 'Insert one reward transaction per completed external API stock purchase. Does not change wallet balances.';
+    protected $description = 'Insert one zero-amount reward per external API stock purchase and per gift stock contract that has no transaction. Does not change wallet balances. Contracts that already have a transaction are skipped.';
 
     public function handle(): int
     {
         $requests = $this->completedPurchases();
+        $giftContracts = $this->giftContracts();
         $this->info('Completed external stock purchases: '.$requests->count());
+        $this->info('Gift stock contracts: '.$giftContracts->count());
 
-        if ($requests->isEmpty()) {
+        if ($requests->isEmpty() && $giftContracts->isEmpty()) {
             $this->info('Nothing to do.');
 
             return self::SUCCESS;
@@ -91,8 +94,39 @@ class BackfillExternalStockPurchaseTransactions extends Command
             $ready->push([
                 'contract' => $contract,
                 'system_name' => $request->system?->name,
+                'from_api' => true,
             ]);
         }
+
+        $giftWithTx = Transaction::query()
+            ->whereIn('stock_contract_id', $giftContracts->pluck('id'))
+            ->distinct()
+            ->pluck('stock_contract_id')
+            ->map(fn ($id) => (int) $id)
+            ->flip();
+        $giftAdded = 0;
+
+        foreach ($giftContracts as $contract) {
+            $contractId = (int) $contract->id;
+            if (isset($seen[$contractId])) {
+                continue;
+            }
+            $seen[$contractId] = true;
+
+            if ($giftWithTx->has($contractId)) {
+                $alreadyRecorded++;
+
+                continue;
+            }
+
+            $ready->push([
+                'contract' => $contract,
+                'system_name' => null,
+                'from_api' => false,
+            ]);
+            $giftAdded++;
+        }
+        $this->info('Gift contracts to backfill: '.$giftAdded);
 
         $userIds = $ready->map(fn (array $row) => $row['contract']->user_id)->unique()->values();
         $usersWithWallet = Wallet::query()
@@ -174,7 +208,7 @@ class BackfillExternalStockPurchaseTransactions extends Command
                         ]
                     );
 
-                    $this->insertReward($contract, $userWallet, $row['system_name']);
+                    $this->insertReward($contract, $userWallet, $row['system_name'], (bool) $row['from_api']);
 
                     return true;
                 });
@@ -220,10 +254,28 @@ class BackfillExternalStockPurchaseTransactions extends Command
             ->get();
     }
 
-    private function insertReward(StockContract $contract, Wallet $userWallet, ?string $systemName): void
+    /**
+     * @return Collection<int, StockContract>
+     */
+    private function giftContracts(): Collection
     {
-        $via = 'از طریق API خارجی'
-            .(filled($systemName) ? ' ('.$systemName.')' : '');
+        if ($this->option('system')) {
+            return collect();
+        }
+
+        return StockContract::query()
+            ->with('user:id,first_name,last_name')
+            ->whereHas('stock', fn ($query) => $query->where('type', StockTypeEnum::GIFT->value))
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function insertReward(StockContract $contract, Wallet $userWallet, ?string $systemName, bool $fromApi): void
+    {
+        $description = 'پاداش سهام به شماره قرارداد '.$contract->contract_number;
+        if ($fromApi) {
+            $description .= ' از طریق API خارجی'.(filled($systemName) ? ' ('.$systemName.')' : '');
+        }
 
         $this->insertTransaction([
             'user_id' => $contract->user_id,
@@ -235,7 +287,7 @@ class BackfillExternalStockPurchaseTransactions extends Command
             'type' => TransactionTypeEnum::REWARD,
             'subtype' => TransactionSubTypeEnum::STOCK,
             'status' => TransactionStatusEnum::SUCCESS,
-            'description' => 'پاداش سهام به شماره قرارداد '.$contract->contract_number.' '.$via,
+            'description' => $description,
         ], $contract);
     }
 
