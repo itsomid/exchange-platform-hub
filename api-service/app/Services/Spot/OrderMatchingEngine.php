@@ -552,16 +552,7 @@ readonly class OrderMatchingEngine
                     : $actualTradeCost;
 
                 // Reduce wallet locked balance by the expected cost (release full lock for this fill)
-                $this->walletRepository->decreaseLockedBalance($takerOrder->user_id, $quoteCurrency, $expectedTradeCost);
-
-                // Keep LockedBalanceDetail in sync for BUY taker orders during partial fills
-                $lockedDetail = \App\Models\LockedBalanceDetail::query()
-                    ->where('spot_order_id', $takerOrder->id)
-                    ->first();
-                if ($lockedDetail) {
-                    $lockedDetail->amount = \App\Helpers\Math::sub($lockedDetail->amount, $expectedTradeCost);
-                    $lockedDetail->save();
-                }
+                $this->releaseBuyLock($takerOrder, $quoteCurrency, $expectedTradeCost);
             }
 
             $this->walletRepository->increaseBalance($takerOrder->user_id, $baseCurrency, $takerReceiveQty);
@@ -606,14 +597,7 @@ readonly class OrderMatchingEngine
             $this->walletRepository->decreaseBalance($makerOrder->user_id, $quoteCurrency, $actualTradeCost);
 
             if ($makerOrder->source !== SpotOrderSourceEnum::BOT) {
-                $this->walletRepository->decreaseLockedBalance($makerOrder->user_id, $quoteCurrency, $actualTradeCost);
-            }
-
-            // Update LockedBalanceDetail for BUY Maker orders during partial matches
-            $lockedDetail = LockedBalanceDetail::query()->where('spot_order_id', $makerOrder->id)->first();
-            if ($lockedDetail) {
-                $lockedDetail->amount = Math::sub($lockedDetail->amount, $actualTradeCost);
-                $lockedDetail->save();
+                $this->releaseBuyLock($makerOrder, $quoteCurrency, $actualTradeCost);
             }
         } else {
             // Seller (Maker) receives quote currency, pays in base currency
@@ -634,6 +618,27 @@ readonly class OrderMatchingEngine
 
             //Decrease Quote Currency
             $this->walletRepository->decreaseBalance($makerOrder->user_id, $baseCurrency, $tradeQuantity);
+        }
+    }
+
+    /**
+     * Release the quote currency a BUY order locked for this fill, on the wallet and on its
+     * LockedBalanceDetail alike. Each fill is cut to the 8 decimals a lock is stored with,
+     * so the last fill releases whatever is left instead of its own cost.
+     */
+    private function releaseBuyLock(SpotOrder $order, string $quoteCurrency, string $cost): void
+    {
+        $lockedDetail = LockedBalanceDetail::query()->where('spot_order_id', $order->id)->first();
+
+        $amount = $lockedDetail && Math::comp($order->getRemindedQuantity(), 0) <= 0
+            ? $lockedDetail->amount
+            : bcadd($cost, '0', 8);
+
+        $this->walletRepository->decreaseLockedBalance($order->user_id, $quoteCurrency, $amount);
+
+        if ($lockedDetail) {
+            $lockedDetail->amount = Math::sub($lockedDetail->amount, $amount);
+            $lockedDetail->save();
         }
     }
 

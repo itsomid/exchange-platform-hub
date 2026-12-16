@@ -195,10 +195,11 @@ class WalletRepository implements WalletRepositoryInterface
 
     public function decreaseLockedBalance(int $user_id, string $quoteCurrency, string $totalTradeValue): void
     {
-        // Truncate to the currency's actual precision to eliminate floating-point noise
-        // from intermediate BCMath calculations (e.g. 11.14500000890 → 11.14500000).
-        $precision = Currency::where('symbol', $quoteCurrency)->value('amount_precision') ?? 8;
-        $totalTradeValue = bcadd($totalTradeValue, '0', $precision);
+        // Truncate to the 8 decimals locked_balance is stored with, to eliminate noise from
+        // intermediate BCMath calculations (e.g. 11.14500000890 → 11.14500000).
+        // Never use the currency's amount_precision here: a release of 3.86802390 USDT cut
+        // to 2 decimals leaves 0.00802390 locked forever.
+        $totalTradeValue = bcadd($totalTradeValue, '0', 8);
 
         // Use pessimistic lock to avoid race conditions on concurrent decrements
         $wallet = $this->getWalletWithLock($quoteCurrency, $user_id);
