@@ -414,186 +414,204 @@
                                     @endif
                                     <div class="modal fade " id="trade-{{ $spotTrade->id }}" tabindex="-1"
                                         aria-modal="true" role="dialog">
-                                        <div class="modal-dialog modal-xl" role="document">
-                                            <div class="modal-content">
-                                                <div class="modal-header justify-content-between">
-
-                                                    <div>
-                                                        <h5>جزيیات معامله</h5>
-                                                        <h6 class="modal-title font-number mb-2">شماره معامله
-                                                            #{{ $spotTrade->id }}</h6>
-                                                        <div class="d-flex gap-2 mb-2 align-items-baseline">
-                                                            <span>شماره سفارش Maker --></span>
-                                                            <h6 class="modal-title font-number">
-                                                                #{{ $spotTrade->maker_order_id }}</h6>
+                                        <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+                                            <div class="modal-content spot-trade-detail">
+                                                <div class="modal-header">
+                                                    <div class="d-flex align-items-center gap-3 flex-grow-1">
+                                                        <img src="{{ asset($spotTrade->market->baseCurrency->coinLogo()) }}"
+                                                            class="rounded-circle spot-trade-detail__logo"
+                                                            alt="{{ $spotTrade->market->base_currency }}">
+                                                        <div>
+                                                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                                                <h5 class="mb-0">{{ $spotTrade->market->name }}</h5>
+                                                                <span class="badge bg-label-primary">{{ $spotTrade->takerOrder->type->label() }}</span>
+                                                            </div>
+                                                            <div class="text-muted small mt-1">
+                                                                جزئیات معامله
+                                                                <span class="font-number" dir="ltr">#{{ $spotTrade->id }}</span>
+                                                            </div>
                                                         </div>
-                                                        <div class="d-flex gap-2 mb-2 align-items-baseline">
-                                                            <span>شماره سفارش Taker --></span>
-                                                            <h6 class="modal-title font-number">
-                                                                #{{ $spotTrade->taker_order_id }}</h6>
-                                                        </div>
-
-                                                    </div>
-
-                                                    <div class="d-flex flex-column ">
-
-
-                                                        <div dir="ltr" class="text-end">
-                                                            <span class="fw-bold">Maker: </span>
-                                                            <span>{{ $spotTrade->makerOrder->user->email }}
-                                                                ({{ $spotTrade->makerOrder->user->username }})
-                                                            </span>
-
-                                                            <span
-                                                                class="badge bg-{{ $spotTrade->makerSide === 'BUY' ? 'success' : 'danger' }}">
-                                                                {{ $spotTrade->makerSide }} </span>
-                                                        </div>
-
-
-                                                        <div dir="ltr" class="mt-2 text-end">
-                                                            <span class="fw-bold">Taker: </span>
-                                                            <span>{{ $spotTrade->takerOrder->user->email }}
-                                                                ({{ $spotTrade->takerOrder->user->username }})
-                                                            </span>
-
-                                                            <span
-                                                                class="badge bg-{{ $spotTrade->takerSide === 'BUY' ? 'success' : 'danger' }}">
-                                                                {{ $spotTrade->takerSide }} </span>
-                                                        </div>
-
-
                                                     </div>
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal"
                                                         aria-label="Close"></button>
                                                 </div>
                                                 <div class="modal-body">
-                                                    <div
-                                                        class="d-flex align-items-sm-center justify-content-between border-bottom py-4 mb-4">
-                                                        <div class="d-flex flex-wrap gap-2 font-number">
-
-                                                            <span
-                                                                class="text-success">{{ formatNumber(($spotTrade->quantity / $spotTrade->makerOrder->quantity) * 100) }}
-                                                                درصد از کل سفارش</span>
+                                                    <div class="row g-3 mb-3">
+                                                        <div class="col-md-6">
+                                                            <div class="spot-trade-detail__card">
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="spot-trade-detail__label">Maker</span>
+                                                                    <span class="badge bg-label-{{ $spotTrade->makerSide === 'BUY' ? 'success' : 'danger' }}">
+                                                                        {{ $spotTrade->makerSide }}
+                                                                    </span>
+                                                                </div>
+                                                                <div class="fw-medium text-break" dir="ltr">{{ $spotTrade->makerOrder->user->email }}</div>
+                                                                <div class="text-muted small text-break" dir="ltr">{{ $spotTrade->makerOrder->user->username }}</div>
+                                                                <div class="mt-2">
+                                                                    <span class="spot-trade-detail__label">شماره سفارش</span>
+                                                                    <div class="spot-trade-detail__order-id font-number" dir="ltr">#{{ $spotTrade->maker_order_id }}</div>
+                                                                </div>
+                                                            </div>
                                                         </div>
-                                                        <div class="d-flex align-items-center">
-                                                            <h5 class="fw-bold text-black m-0">
-                                                                {{ $spotTrade->market->name }}
-                                                                <span
-                                                                    class="text-primary">({{ $spotTrade->takerOrder->type }})</span>
-                                                            </h5>
-
-                                                        </div>
-                                                    </div>
-                                                    <div
-                                                        class="d-flex align-items-sm-center justify-content-between border-bottom py-4 mb-4">
-                                                        <h6 class="m-0 mb-2 mb-md-0 me-12">کارمزد Maker</h6>
-                                                        <div class="d-flex flex-wrap gap-1 font-number" dir="ltr">
-
-                                                            <span
-                                                                class="text-black">{{ formatNumberTrimZeros($spotTrade->commission->maker_commission_amount) }}
-                                                                {{ $spotTrade->commission->maker_commission_currency }}</span>
-
-                                                            <small
-                                                                class="me-2">({{ formatNumberTrimZeros($spotTrade->maker_commission_value) }}
-                                                                USDT)</small>
-                                                            <small
-                                                                class="me-2">({{ formatNumberTrimZeros($spotTrade->commission->maker_commission_percentage) }}%)</small>
-                                                        </div>
-                                                    </div>
-                                                    <div
-                                                        class="d-flex align-items-sm-center justify-content-between border-bottom py-4 mb-4">
-                                                        <h6 class="m-0 mb-2 mb-md-0 me-12">کارمزد Taker</h6>
-                                                        <div class="d-flex flex-wrap gap-1 font-number" dir="ltr">
-
-                                                            <span
-                                                                class="text-black">{{ formatNumberTrimZeros($spotTrade->commission->taker_commission_amount) }}
-                                                                {{ $spotTrade->commission->taker_commission_currency }}</span>
-
-                                                            <small
-                                                                class="me-2">({{ formatNumberTrimZeros($spotTrade->taker_commission_value) }}
-                                                                USDT)</small>
-                                                            <small
-                                                                class="me-2">({{ formatNumberTrimZeros($spotTrade->commission->taker_commission_percentage) }}%)</small>
+                                                        <div class="col-md-6">
+                                                            <div class="spot-trade-detail__card">
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="spot-trade-detail__label">Taker</span>
+                                                                    <span class="badge bg-label-{{ $spotTrade->takerSide === 'BUY' ? 'success' : 'danger' }}">
+                                                                        {{ $spotTrade->takerSide }}
+                                                                    </span>
+                                                                </div>
+                                                                <div class="fw-medium text-break" dir="ltr">{{ $spotTrade->takerOrder->user->email }}</div>
+                                                                <div class="text-muted small text-break" dir="ltr">{{ $spotTrade->takerOrder->user->username }}</div>
+                                                                <div class="mt-2">
+                                                                    <span class="spot-trade-detail__label">شماره سفارش</span>
+                                                                    <div class="spot-trade-detail__order-id font-number" dir="ltr">#{{ $spotTrade->taker_order_id }}</div>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                    <div
-                                                        class="d-flex align-items-sm-center justify-content-between border-bottom py-4 mb-4">
-                                                        <h6 class="m-0 mb-2 mb-md-0 me-12">مجموع کارمزد (USDT)</h6>
-                                                        <div class="d-flex flex-wrap gap-1 font-number" dir="ltr">
-                                                            <span
-                                                                class="text-info">{{ formatNumberTrimZeros($spotTrade->total_commission_value) }}
-                                                                USDT</span>
+
+                                                    <div class="row g-3 mb-3">
+                                                        <div class="col-6 col-lg-3">
+                                                            <div class="spot-trade-detail__card">
+                                                                <span class="spot-trade-detail__label">سهم از سفارش Maker</span>
+                                                                <div class="spot-trade-detail__value font-number" dir="ltr">
+                                                                    {{ formatNumber(($spotTrade->quantity / $spotTrade->makerOrder->quantity) * 100) }}%
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-6 col-lg-3">
+                                                            <div class="spot-trade-detail__card">
+                                                                <span class="spot-trade-detail__label">مقدار</span>
+                                                                <div class="spot-trade-detail__value font-number" dir="ltr">
+                                                                    {{ formatNumberTrimZeros($spotTrade->quantity) }}
+                                                                    <small class="text-muted">{{ $spotTrade->market->base_currency }}</small>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-6 col-lg-3">
+                                                            <div class="spot-trade-detail__card">
+                                                                <span class="spot-trade-detail__label">قیمت</span>
+                                                                <div class="spot-trade-detail__value font-number" dir="ltr">
+                                                                    {{ formatNumberTrimZeros($spotTrade->price) }}
+                                                                    <small class="text-muted">{{ $spotTrade->market->quote_currency }}</small>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-6 col-lg-3">
+                                                            <div class="spot-trade-detail__card">
+                                                                <span class="spot-trade-detail__label">ارزش</span>
+                                                                <div class="spot-trade-detail__value font-number" dir="ltr">
+                                                                    {{ formatNumberTrimZeros($spotTrade->price * $spotTrade->quantity) }}
+                                                                    <small class="text-muted">{{ $spotTrade->market->quote_currency }}</small>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
+
+                                                    <div class="row g-3 mb-4">
+                                                        <div class="col-md-4">
+                                                            <div class="spot-trade-detail__card">
+                                                                <span class="spot-trade-detail__label">کارمزد Maker</span>
+                                                                <div class="spot-trade-detail__value font-number" dir="ltr">
+                                                                    {{ formatNumberTrimZeros($spotTrade->commission->maker_commission_amount) }}
+                                                                    <small class="text-muted">{{ $spotTrade->commission->maker_commission_currency }}</small>
+                                                                </div>
+                                                                <div class="text-muted small font-number mt-1" dir="ltr">
+                                                                    {{ formatNumberTrimZeros($spotTrade->maker_commission_value) }} USDT
+                                                                    · {{ formatNumberTrimZeros($spotTrade->commission->maker_commission_percentage) }}%
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="spot-trade-detail__card">
+                                                                <span class="spot-trade-detail__label">کارمزد Taker</span>
+                                                                <div class="spot-trade-detail__value font-number" dir="ltr">
+                                                                    {{ formatNumberTrimZeros($spotTrade->commission->taker_commission_amount) }}
+                                                                    <small class="text-muted">{{ $spotTrade->commission->taker_commission_currency }}</small>
+                                                                </div>
+                                                                <div class="text-muted small font-number mt-1" dir="ltr">
+                                                                    {{ formatNumberTrimZeros($spotTrade->taker_commission_value) }} USDT
+                                                                    · {{ formatNumberTrimZeros($spotTrade->commission->taker_commission_percentage) }}%
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="spot-trade-detail__card">
+                                                                <span class="spot-trade-detail__label">مجموع کارمزد</span>
+                                                                <div class="spot-trade-detail__value text-info font-number" dir="ltr">
+                                                                    {{ formatNumberTrimZeros($spotTrade->total_commission_value) }}
+                                                                    <small>USDT</small>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
                                                     @if (
                                                         $spotTrade->ref_exchange_sell_status &&
                                                             $spotTrade->ref_exchange_sell_status !== \App\Enums\RefExchangeSellStatusEnum::NOT_REQUIRED)
-                                                        <div class="border rounded p-3 mb-2">
-                                                            <h6 class="mb-3">سفارش صرافی مرجع</h6>
-                                                            <div
-                                                                class="d-flex align-items-sm-center justify-content-between border-bottom py-3">
-                                                                <h6 class="m-0">صرافی</h6>
-                                                                <span>{{ $refExchangeName ?: '—' }}</span>
+                                                        <div class="spot-trade-detail__ref">
+                                                            <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                                                                <div>
+                                                                    <h6 class="mb-1">
+                                                                        اطلاعات سفارش در
+                                                                        <span class="spot-trade-detail__exchange" dir="ltr">{{ $refExchangeName ?: 'صرافی مرجع' }}</span>
+                                                                    </h6>
+                                                                    @if ($refTx?->market)
+                                                                        <div class="text-muted small font-number" dir="ltr">{{ $refTx->market }}</div>
+                                                                    @endif
+                                                                </div>
+                                                                <div class="d-flex flex-wrap justify-content-end gap-2">
+                                                                    <span class="badge bg-label-secondary" dir="ltr">MARKET</span>
+                                                                    <span class="badge bg-label-{{ $hedgeSide === 'buy' ? 'success' : 'danger' }}" dir="ltr">{{ strtoupper($hedgeSide) }}</span>
+                                                                    <span class="badge bg-label-{{ $spotTrade->ref_exchange_sell_status->color() }}">
+                                                                        {{ $spotTrade->ref_exchange_sell_status->label() }}
+                                                                    </span>
+                                                                </div>
                                                             </div>
-                                                            <div
-                                                                class="d-flex align-items-sm-center justify-content-between border-bottom py-3">
-                                                                <h6 class="m-0">نوع سفارش</h6>
-                                                                <span>{{ $hedgeLabel }} مارکت</span>
-                                                            </div>
-                                                            <div
-                                                                class="d-flex align-items-sm-center justify-content-between border-bottom py-3">
-                                                                <h6 class="m-0">وضعیت</h6>
-                                                                <span
-                                                                    class="badge bg-label-{{ $spotTrade->ref_exchange_sell_status->color() }}">
-                                                                    {{ $spotTrade->ref_exchange_sell_status->label() }}
-                                                                </span>
-                                                            </div>
-                                                            <div
-                                                                class="d-flex align-items-sm-center justify-content-between border-bottom py-3">
-                                                                <h6 class="m-0">مقدار مچ‌شده</h6>
-                                                                <span class="font-number" dir="ltr">
-                                                                    {{ formatNumberTrimZeros($spotTrade->quantity) }}
-                                                                    {{ $spotTrade->market->base_currency }}
-                                                                </span>
-                                                            </div>
+
                                                             @if ($refTx)
-                                                                <div
-                                                                    class="d-flex align-items-sm-center justify-content-between border-bottom py-3">
-                                                                    <h6 class="m-0">شناسه سفارش صرافی</h6>
-                                                                    <span class="font-number" dir="ltr">{{ $refTx->order_id }}</span>
+                                                                <div class="spot-trade-detail__ref-id mb-3">
+                                                                    <span class="spot-trade-detail__label">شناسه سفارش</span>
+                                                                    <div class="spot-trade-detail__order-id font-number" dir="ltr">#{{ $refTx->order_id }}</div>
                                                                 </div>
-                                                                <div
-                                                                    class="d-flex align-items-sm-center justify-content-between border-bottom py-3">
-                                                                    <h6 class="m-0">سمت ثبت‌شده</h6>
-                                                                    <span>{{ $refTx->side === 'buy' ? 'خرید' : 'فروش' }}</span>
-                                                                </div>
-                                                                <div
-                                                                    class="d-flex align-items-sm-center justify-content-between border-bottom py-3">
-                                                                    <h6 class="m-0">مقدار پر شده</h6>
-                                                                    <span class="font-number" dir="ltr">
-                                                                        {{ formatNumberTrimZeros($refTx->filled_amount) }}
-                                                                        {{ $refTx->currency_symbol }}
-                                                                    </span>
-                                                                </div>
-                                                                @if ($refFilledValue !== null && $refFilledValue !== '')
-                                                                    <div
-                                                                        class="d-flex align-items-sm-center justify-content-between border-bottom py-3">
-                                                                        <h6 class="m-0">مبلغ پر شده</h6>
-                                                                        <span class="font-number" dir="ltr">
-                                                                            {{ formatNumberTrimZeros($refFilledValue) }}
-                                                                            {{ $spotTrade->market->quote_currency }}
-                                                                        </span>
+                                                                <div class="row g-3">
+                                                                    <div class="col-6 col-lg-3">
+                                                                        <span class="spot-trade-detail__label">سمت ثبت‌شده</span>
+                                                                        <div class="fw-medium">{{ $refTx->side === 'buy' ? 'خرید' : 'فروش' }}</div>
                                                                     </div>
-                                                                @endif
-                                                                <div
-                                                                    class="d-flex align-items-sm-center justify-content-between py-3">
-                                                                    <h6 class="m-0">کارمزد</h6>
-                                                                    <span class="font-number" dir="ltr">
-                                                                        {{ formatNumberTrimZeros($refTx->fee ?? 0) }}
-                                                                    </span>
+                                                                    <div class="col-6 col-lg-3">
+                                                                        <span class="spot-trade-detail__label">مقدار مچ‌شده</span>
+                                                                        <div class="fw-medium font-number" dir="ltr">
+                                                                            {{ formatNumberTrimZeros($spotTrade->quantity) }}
+                                                                            <small class="text-muted">{{ $spotTrade->market->base_currency }}</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-6 col-lg-3">
+                                                                        <span class="spot-trade-detail__label">مقدار پر شده</span>
+                                                                        <div class="fw-medium font-number" dir="ltr">
+                                                                            {{ formatNumberTrimZeros($refTx->filled_amount) }}
+                                                                            <small class="text-muted">{{ $refTx->currency_symbol }}</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-6 col-lg-3">
+                                                                        <span class="spot-trade-detail__label">مبلغ پر شده</span>
+                                                                        <div class="fw-medium font-number" dir="ltr">
+                                                                            @if ($refFilledValue !== null && $refFilledValue !== '')
+                                                                                {{ formatNumberTrimZeros($refFilledValue) }}
+                                                                                <small class="text-muted">{{ $spotTrade->market->quote_currency }}</small>
+                                                                            @else
+                                                                                —
+                                                                            @endif
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-6 col-lg-3">
+                                                                        <span class="spot-trade-detail__label">کارمزد صرافی</span>
+                                                                        <div class="fw-medium font-number" dir="ltr">{{ formatNumberTrimZeros($refTx->fee ?? 0) }}</div>
+                                                                    </div>
                                                                 </div>
                                                             @else
-                                                                <p class="text-muted mb-0 mt-3">سفارش هنوز در صرافی مرجع ثبت نشده است.</p>
+                                                                <p class="text-muted mb-0">سفارش هنوز در صرافی مرجع ثبت نشده است.</p>
                                                             @endif
                                                         </div>
                                                     @endif
@@ -923,6 +941,59 @@
     </script>
 
     <style>
+        .spot-trade-detail .modal-header {
+            align-items: flex-start;
+        }
+
+        .spot-trade-detail__logo {
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+        }
+
+        .spot-trade-detail__card,
+        .spot-trade-detail__ref {
+            height: 100%;
+            padding: 0.9rem 1rem;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 0.5rem;
+            background: var(--bs-body-bg);
+        }
+
+        .spot-trade-detail__ref {
+            background: rgba(105, 108, 255, 0.05);
+            border-color: rgba(105, 108, 255, 0.22);
+        }
+
+        .spot-trade-detail__label {
+            display: block;
+            margin-bottom: 0.2rem;
+            color: var(--bs-secondary-color);
+            font-size: 0.75rem;
+        }
+
+        .spot-trade-detail [dir="ltr"] {
+            direction: ltr;
+            text-align: right;
+        }
+
+        .spot-trade-detail__value,
+        .spot-trade-detail__order-id {
+            display: block;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .spot-trade-detail__ref-id .spot-trade-detail__order-id {
+            font-size: 1.25rem;
+        }
+
+        .spot-trade-detail__exchange {
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: var(--bs-heading-color);
+        }
+
         /* Custom responsive improvements */
         @media (max-width: 768px) {
             .btn-sm {
