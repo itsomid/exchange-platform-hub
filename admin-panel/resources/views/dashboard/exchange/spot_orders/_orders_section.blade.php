@@ -2,6 +2,7 @@
     $isBuy = ($side ?? '') === 'buy';
     $orders = $orders ?? [];
     $pagination = $pagination ?? [];
+    $sectionTotal = array_key_exists('total', $pagination) ? (int) $pagination['total'] : count($orders);
 
     // Market orders return price "0"; use avg fill (filled_value / filled_amount).
     $resolveOrderPrice = function (array $order): ?string {
@@ -30,15 +31,15 @@
 
 <div class="card mb-4">
     <div class="card-header border-bottom-0 pb-0">
-        <div class="order-section-title">
-            <span class="dot {{ $isBuy ? 'dot-buy' : 'dot-sell' }}"></span>
-            <h5 class="mb-0">{{ $title }}</h5>
-            <span class="badge {{ $isBuy ? 'side-badge-buy' : 'side-badge-sell' }} rounded-pill ms-1">
-                {{ count($orders) }} در این صفحه
-                @if (isset($pagination['total']))
-                    / کل {{ number_format((int) $pagination['total']) }}
-                @endif
-            </span>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="order-section-title mb-0">
+                <span class="dot {{ $isBuy ? 'dot-buy' : 'dot-sell' }}"></span>
+                <h5 class="mb-0">{{ $title }}</h5>
+                <span class="badge {{ $isBuy ? 'side-badge-buy' : 'side-badge-sell' }} rounded-pill ms-1">
+                    کل {{ number_format($sectionTotal) }}
+                </span>
+            </div>
+            @include('dashboard.exchange.spot_orders._pagination', ['compact' => true])
         </div>
     </div>
     <div class="card-body pt-2">
@@ -225,5 +226,7 @@
                 </table>
             </div>
         @endif
+
+        @include('dashboard.exchange.spot_orders._pagination', ['compact' => false])
     </div>
 </div>

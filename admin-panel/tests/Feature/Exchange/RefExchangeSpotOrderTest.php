@@ -275,6 +275,85 @@ class RefExchangeSpotOrderTest extends TestCase
             ]);
     }
 
+    public function test_index_paginates_each_side_and_splits_finished_totals(): void
+    {
+        Http::fake(function ($request) {
+            $url = $request->url();
+
+            if (str_contains($url, '/v2/assets/spot/balance')) {
+                return Http::response([
+                    'code' => 0,
+                    'data' => [
+                        ['ccy' => 'ADA', 'available' => '10', 'frozen' => '0'],
+                        ['ccy' => 'USDT', 'available' => '20', 'frozen' => '0'],
+                    ],
+                ], 200);
+            }
+
+            if (str_contains($url, '/v2/spot/pending-order') || str_contains($url, '/v2/spot/finished-order')) {
+                $sell = str_contains($url, 'side=sell');
+                $finished = str_contains($url, '/v2/spot/finished-order');
+
+                return Http::response([
+                    'code' => 0,
+                    'data' => [[
+                        'order_id' => $finished ? ($sell ? 3153310103 : 111) : ($sell ? 222 : 333),
+                        'market' => 'ADAUSDT',
+                        'side' => $sell ? 'sell' : 'buy',
+                        'type' => 'market',
+                        'amount' => '125',
+                        'price' => '0.1245',
+                        'unfilled_amount' => '0',
+                        'filled_amount' => '125',
+                        'filled_value' => '15.5625',
+                        'created_at' => 1691482451000,
+                        'updated_at' => 1691482451000,
+                    ]],
+                    'pagination' => [
+                        'total' => $finished ? ($sell ? 130 : 120) : ($sell ? 4 : 3),
+                        'has_next' => $finished,
+                    ],
+                ], 200);
+            }
+
+            return Http::response(['code' => 1, 'message' => 'unexpected'], 500);
+        });
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.ref-exchange.spot-orders.index', [
+                'exchange' => 'coinex',
+                'currency_id' => $this->currency->id,
+                'limit' => 50,
+                'finished_sell_page' => 2,
+                'tab' => 'finished',
+            ]))
+            ->assertOk()
+            ->assertSee('id="finished-pane" class="tab-pane fade show active"', false)
+            ->assertSee('3153310103', false)
+            ->assertSee('finished-split-value">120', false)
+            ->assertSee('finished-split-value">130', false)
+            ->assertSee('finished_sell_page=3', false)
+            ->assertSee('tab=finished', false)
+            ->assertSee('نمایش 51 تا 51 از 130', false);
+
+        Http::assertSent(function ($request) {
+            $url = $request->url();
+
+            return str_contains($url, '/v2/spot/finished-order')
+                && str_contains($url, 'side=sell')
+                && str_contains($url, 'page=2')
+                && str_contains($url, 'limit=50');
+        });
+
+        Http::assertSent(function ($request) {
+            $url = $request->url();
+
+            return str_contains($url, '/v2/spot/finished-order')
+                && str_contains($url, 'side=buy')
+                && str_contains($url, 'page=1');
+        });
+    }
+
     public function test_lookup_surfaces_coinex_order_error(): void
     {
         Http::fake([

@@ -84,6 +84,62 @@
             margin-bottom: 1rem;
         }
 
+        .spot-orders-page .card-header .order-section-title {
+            margin-bottom: 0;
+        }
+
+        .spot-orders-page .finished-split {
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .spot-orders-page .finished-split-label {
+            display: block;
+            font-size: 0.75rem;
+            opacity: 0.85;
+        }
+
+        .spot-orders-page .finished-split-value {
+            font-size: 1.45rem;
+            font-weight: 700;
+            line-height: 1.15;
+        }
+
+        .spot-orders-page .finished-split-line {
+            width: 1px;
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .spot-orders-page .spot-pager {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            padding-top: 0.9rem;
+            border-top: 1px solid #eceef1;
+        }
+
+        .spot-orders-page .spot-pager-compact {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: 0;
+        }
+
+        .spot-orders-page .pagination .page-link {
+            min-width: 2.15rem;
+            text-align: center;
+        }
+
+        .spot-orders-page .pagination .page-item.active .page-link {
+            background: #7367f0;
+            border-color: #7367f0;
+            color: #fff;
+        }
+
         .spot-orders-page .order-section-title .dot {
             width: 10px;
             height: 10px;
@@ -173,32 +229,181 @@
         }
 
         .spot-order-lookup-modal .modal-header {
-            border-bottom: 0;
-            color: #fff;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            align-items: flex-start;
+            gap: 1rem;
+            background: #fff;
+            color: #2f3349;
+            border-bottom: 1px solid #eceef1;
+            border-inline-start: 4px solid #7367f0;
+            padding: 1.05rem 1.25rem;
         }
 
         .spot-order-lookup-modal .modal-header.is-buy {
-            background: linear-gradient(135deg, #28c76f 0%, #1f9d57 100%);
+            border-inline-start-color: #28c76f;
         }
 
         .spot-order-lookup-modal .modal-header.is-sell {
-            background: linear-gradient(135deg, #ea5455 0%, #c73e3f 100%);
+            border-inline-start-color: #ea5455;
         }
 
-        .spot-order-lookup-modal .modal-header .btn-close {
-            filter: invert(1) grayscale(100%) brightness(200%);
+        .spot-order-lookup-modal .lookup-head {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            min-width: 0;
         }
 
-        .spot-order-lookup-modal .status-pill {
+        .spot-order-lookup-modal .lookup-kicker {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #8a8d93;
+        }
+
+        .spot-order-lookup-modal .modal-title {
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.01em;
+        }
+
+        .spot-order-lookup-modal .lookup-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .spot-order-lookup-modal .lookup-pill {
             display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
-            padding: 0.2rem 0.7rem;
+            padding: 0.18rem 0.65rem;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.18);
+            background: #f3f2f7;
+            color: #5d596c;
             font-size: 0.78rem;
             font-weight: 700;
+        }
+
+        .spot-order-lookup-modal .lookup-pill.is-market {
+            background: rgba(115, 103, 240, 0.12);
+            color: #7367f0;
+        }
+
+        .spot-order-lookup-modal .lookup-pill.is-buy {
+            background: rgba(40, 199, 111, 0.14);
+            color: #1f9d57;
+        }
+
+        .spot-order-lookup-modal .lookup-pill.is-sell {
+            background: rgba(234, 84, 85, 0.14);
+            color: #c73e3f;
+        }
+
+        .spot-order-lookup-modal .lookup-pill.is-status {
+            background: #2f3349;
+            color: #fff;
+        }
+
+        .spot-order-lookup-modal .lookup-pill.is-danger {
+            background: rgba(234, 84, 85, 0.14);
+            color: #c73e3f;
+        }
+
+        .spot-order-lookup-modal .lookup-metrics {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .spot-order-lookup-modal .lookup-metric {
+            background: #f8f8fb;
+            border: 1px solid #eceef3;
+            border-radius: 0.85rem;
+            padding: 0.8rem 0.9rem;
+        }
+
+        .spot-order-lookup-modal .lookup-metric .label {
+            display: block;
+            margin-bottom: 0.2rem;
+            color: #8a8d93;
+            font-size: 0.72rem;
+        }
+
+        .spot-order-lookup-modal .lookup-metric .value,
+        .spot-order-lookup-modal .detail-item .value,
+        .spot-order-lookup-modal .ltr {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        .spot-order-lookup-modal .lookup-metric .value {
+            display: block;
+            font-size: 1.05rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+        }
+
+        .spot-order-lookup-modal .detail-item .value {
+            word-break: normal;
+            overflow-wrap: anywhere;
+            text-align: right;
+        }
+
+        .spot-order-lookup-modal .detail-item.is-wide {
+            grid-column: 1 / -1;
+        }
+
+        .spot-order-lookup-modal .lookup-fill {
+            margin: 0.9rem 0 0.25rem;
+        }
+
+        .spot-order-lookup-modal .lookup-fill-track {
+            height: 6px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #eceef3;
+        }
+
+        .spot-order-lookup-modal .lookup-fill-bar {
+            height: 100%;
+            border-radius: 999px;
+            background: #7367f0;
+        }
+
+        .spot-order-lookup-modal .lookup-fill-bar.is-buy {
+            background: #28c76f;
+        }
+
+        .spot-order-lookup-modal .lookup-fill-bar.is-sell {
+            background: #ea5455;
+        }
+
+        .spot-order-lookup-modal .lookup-section {
+            margin-top: 1.1rem;
+        }
+
+        .spot-order-lookup-modal .lookup-section h6 {
+            margin-bottom: 0.55rem;
+            color: #6c757d;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .spot-order-lookup-modal .lookup-deals {
+            margin-top: 1.25rem;
+            padding-top: 1.1rem;
+            border-top: 1px solid #eceef3;
+        }
+
+        .spot-order-lookup-modal .lookup-deals table thead th {
+            background: #f8f8fb;
+            color: #6c757d;
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 767.98px) {
+            .spot-order-lookup-modal .lookup-metrics {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         .spot-order-lookup-modal pre.raw-json {
@@ -229,12 +434,13 @@
             }
             return \Carbon\Carbon::createFromTimestampMs($ms)->timezone(config('app.timezone'))->format('Y/m/d H:i:s');
         };
-        $pendingBuyCount = count($pendingBuy['data'] ?? []);
-        $pendingSellCount = count($pendingSell['data'] ?? []);
-        $finishedBuyCount = count($finishedBuy['data'] ?? []);
-        $finishedSellCount = count($finishedSell['data'] ?? []);
-        $pendingTotal = (int) ($pendingBuy['pagination']['api_total'] ?? ($pendingBuyCount + $pendingSellCount));
-        $finishedTotal = (int) ($finishedBuy['pagination']['api_total'] ?? ($finishedBuyCount + $finishedSellCount));
+        $pendingBuyTotal = (int) ($pendingBuy['pagination']['total'] ?? count($pendingBuy['data'] ?? []));
+        $pendingSellTotal = (int) ($pendingSell['pagination']['total'] ?? count($pendingSell['data'] ?? []));
+        $finishedBuyTotal = (int) ($finishedBuy['pagination']['total'] ?? count($finishedBuy['data'] ?? []));
+        $finishedSellTotal = (int) ($finishedSell['pagination']['total'] ?? count($finishedSell['data'] ?? []));
+        $pendingTotal = $pendingBuyTotal + $pendingSellTotal;
+        $finishedTotal = $finishedBuyTotal + $finishedSellTotal;
+        $activeTab = ($activeTab ?? 'pending') === 'finished' ? 'finished' : 'pending';
     @endphp
 
     <div class="spot-orders-page">
@@ -270,6 +476,7 @@
                 </div>
 
                 <form action="{{ route('admin.ref-exchange.spot-orders.index') }}" method="get" class="row g-3 align-items-end">
+                    <input type="hidden" name="tab" id="spot-orders-tab" value="{{ $activeTab }}">
                     <div class="col-lg-5 col-md-6">
                         <label class="form-label" for="currency_id">انتخاب کوین</label>
                         <x-currency-select
@@ -389,8 +596,18 @@
                 <div class="col-sm-6 col-xl-3">
                     <div class="card stat-card stat-finished h-100">
                         <div class="card-body">
-                            <small class="d-block opacity-75 mb-1">سفارش‌های تکمیل‌شده</small>
-                            <h3 class="mb-0 text-white">{{ number_format($finishedTotal) }}</h3>
+                            <small class="d-block opacity-75 mb-2">سفارش‌های تکمیل‌شده</small>
+                            <div class="finished-split">
+                                <div>
+                                    <span class="finished-split-label">خرید</span>
+                                    <span class="finished-split-value">{{ number_format($finishedBuyTotal) }}</span>
+                                </div>
+                                <span class="finished-split-line" aria-hidden="true"></span>
+                                <div>
+                                    <span class="finished-split-label">فروش</span>
+                                    <span class="finished-split-value">{{ number_format($finishedSellTotal) }}</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -398,7 +615,7 @@
                     <div class="card stat-card stat-buy h-100">
                         <div class="card-body">
                             <small class="d-block opacity-75 mb-1">خرید باز / تکمیل‌شده</small>
-                            <h3 class="mb-0 text-white">{{ $pendingBuyCount }} / {{ $finishedBuyCount }}</h3>
+                            <h3 class="mb-0 text-white">{{ number_format($pendingBuyTotal) }} / {{ number_format($finishedBuyTotal) }}</h3>
                         </div>
                     </div>
                 </div>
@@ -406,7 +623,7 @@
                     <div class="card stat-card stat-sell h-100">
                         <div class="card-body">
                             <small class="d-block opacity-75 mb-1">فروش باز / تکمیل‌شده</small>
-                            <h3 class="mb-0 text-white">{{ $pendingSellCount }} / {{ $finishedSellCount }}</h3>
+                            <h3 class="mb-0 text-white">{{ number_format($pendingSellTotal) }} / {{ number_format($finishedSellTotal) }}</h3>
                         </div>
                     </div>
                 </div>
@@ -416,19 +633,19 @@
                 <div class="card-body p-3">
                     <ul class="nav nav-pills nav-fill gap-2" id="spotOrderTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active w-100 d-flex align-items-center justify-content-center gap-2 py-3"
+                            <button class="nav-link {{ $activeTab === 'pending' ? 'active' : '' }} w-100 d-flex align-items-center justify-content-center gap-2 py-3"
                                 id="pending-tab" data-bs-toggle="pill" data-bs-target="#pending-pane" type="button" role="tab">
                                 <i class="fa-light fa-clock"></i>
                                 سفارش‌های باز (Pending)
-                                <span class="badge bg-white text-warning ms-1">{{ $pendingBuyCount + $pendingSellCount }}</span>
+                                <span class="badge bg-white text-warning ms-1">{{ number_format($pendingTotal) }}</span>
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link w-100 d-flex align-items-center justify-content-center gap-2 py-3"
+                            <button class="nav-link {{ $activeTab === 'finished' ? 'active' : '' }} w-100 d-flex align-items-center justify-content-center gap-2 py-3"
                                 id="finished-tab" data-bs-toggle="pill" data-bs-target="#finished-pane" type="button" role="tab">
                                 <i class="fa-light fa-circle-check"></i>
                                 سفارش‌های تکمیل‌شده (Finished)
-                                <span class="badge bg-white text-primary ms-1">{{ $finishedBuyCount + $finishedSellCount }}</span>
+                                <span class="badge bg-white text-primary ms-1">{{ number_format($finishedTotal) }}</span>
                             </button>
                         </li>
                     </ul>
@@ -436,7 +653,7 @@
             </div>
 
             <div class="tab-content">
-                <div class="tab-pane fade show active" id="pending-pane" role="tabpanel">
+                <div id="pending-pane" class="tab-pane fade {{ $activeTab === 'pending' ? 'show active' : '' }}" role="tabpanel">
                     @include('dashboard.exchange.spot_orders._orders_section', [
                         'title' => 'سفارش‌های باز خرید',
                         'side' => 'buy',
@@ -446,6 +663,9 @@
                         'market' => $market,
                         'fmt' => $fmt,
                         'fmtTs' => $fmtTs,
+                        'pageParam' => 'pending_buy_page',
+                        'currentPage' => $pages['pending_buy'],
+                        'tab' => 'pending',
                     ])
 
                     @include('dashboard.exchange.spot_orders._orders_section', [
@@ -457,10 +677,13 @@
                         'market' => $market,
                         'fmt' => $fmt,
                         'fmtTs' => $fmtTs,
+                        'pageParam' => 'pending_sell_page',
+                        'currentPage' => $pages['pending_sell'],
+                        'tab' => 'pending',
                     ])
                 </div>
 
-                <div class="tab-pane fade" id="finished-pane" role="tabpanel">
+                <div id="finished-pane" class="tab-pane fade {{ $activeTab === 'finished' ? 'show active' : '' }}" role="tabpanel">
                     @include('dashboard.exchange.spot_orders._orders_section', [
                         'title' => 'سفارش‌های تکمیل‌شده خرید',
                         'side' => 'buy',
@@ -470,6 +693,9 @@
                         'market' => $market,
                         'fmt' => $fmt,
                         'fmtTs' => $fmtTs,
+                        'pageParam' => 'finished_buy_page',
+                        'currentPage' => $pages['finished_buy'],
+                        'tab' => 'finished',
                     ])
 
                     @include('dashboard.exchange.spot_orders._orders_section', [
@@ -481,6 +707,9 @@
                         'market' => $market,
                         'fmt' => $fmt,
                         'fmtTs' => $fmtTs,
+                        'pageParam' => 'finished_sell_page',
+                        'currentPage' => $pages['finished_sell'],
+                        'tab' => 'finished',
                     ])
                 </div>
             </div>
@@ -490,20 +719,24 @@
             <div class="modal-dialog modal-xl modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header" id="spot-lookup-modal-header">
-                        <div>
-                            <h5 class="modal-title mb-1" id="spot-lookup-modal-title">جزئیات سفارش</h5>
-                            <div class="d-flex flex-wrap align-items-center gap-2" id="spot-lookup-modal-meta"></div>
+                        <div class="lookup-head">
+                            <div class="lookup-kicker">جزئیات سفارش</div>
+                            <h5 class="modal-title mb-0" id="spot-lookup-modal-title" dir="ltr">—</h5>
+                            <div class="lookup-pills" id="spot-lookup-modal-meta"></div>
                         </div>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="detail-grid mb-4" id="spot-lookup-detail-grid"></div>
+                        <div id="spot-lookup-summary"></div>
+                        <div id="spot-lookup-sections"></div>
 
-                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                            <h6 class="mb-0">معاملات این سفارش (Fills)</h6>
-                            <span class="badge bg-label-primary" id="spot-lookup-deals-count">0</span>
+                        <div class="lookup-deals">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <h6 class="mb-0">معاملات این سفارش</h6>
+                                <span class="badge bg-label-primary" id="spot-lookup-deals-count">0</span>
+                            </div>
+                            <div id="spot-lookup-deals-wrap"></div>
                         </div>
-                        <div id="spot-lookup-deals-wrap"></div>
 
                         <div class="accordion mt-4" id="spot-lookup-raw-accordion">
                             <div class="accordion-item">
@@ -544,6 +777,16 @@
             const exchangeSlug = @json($selectedExchange->slug);
             const csrfToken = @json(csrf_token());
             const initialOrderId = @json(request('order_id'));
+
+            const tabInput = document.getElementById('spot-orders-tab');
+            document.querySelectorAll('#spotOrderTabs [data-bs-toggle="pill"]').forEach((button) => {
+                button.addEventListener('shown.bs.tab', () => {
+                    if (!tabInput) {
+                        return;
+                    }
+                    tabInput.value = button.getAttribute('data-bs-target') === '#finished-pane' ? 'finished' : 'pending';
+                });
+            });
 
             const fieldLabels = {
                 order_id: 'Order ID',
@@ -680,26 +923,82 @@
                 return String(value);
             }
 
-            function renderDetails(order) {
-                const grid = document.getElementById('spot-lookup-detail-grid');
-                const known = Object.keys(fieldLabels);
-                const keys = known.concat(Object.keys(order).filter((key) => known.indexOf(key) === -1));
-                let html = '';
+            function detailItem(key, order) {
+                if (!Object.prototype.hasOwnProperty.call(order, key)) {
+                    return '';
+                }
+                const display = fieldValue(key, order);
+                if (display === null) {
+                    return '';
+                }
+                const wide = key === 'client_id' || key === 'order_id';
+                return '<div class="detail-item' + (wide ? ' is-wide' : '') + '"><span class="label">'
+                    + escapeHtml(fieldLabels[key] || key)
+                    + '</span><span class="value">' + escapeHtml(display) + '</span></div>';
+            }
 
-                keys.forEach((key) => {
-                    if (!Object.prototype.hasOwnProperty.call(order, key)) {
-                        return;
-                    }
-                    const display = fieldValue(key, order);
-                    if (display === null) {
-                        return;
-                    }
-                    html += '<div class="detail-item"><span class="label">'
-                        + escapeHtml(fieldLabels[key] || key)
-                        + '</span><span class="value">' + escapeHtml(display) + '</span></div>';
+            function renderLookupBody(order) {
+                const summary = document.getElementById('spot-lookup-summary');
+                const sectionsEl = document.getElementById('spot-lookup-sections');
+                const metricKeys = [
+                    ['amount', 'مقدار'],
+                    ['price', 'قیمت'],
+                    ['filled_amount', 'پر شده'],
+                    ['unfilled_amount', 'باقی‌مانده'],
+                    ['filled_value', 'ارزش پرشده'],
+                ];
+                const side = String(order.side || '').toLowerCase();
+                let metrics = '<div class="lookup-metrics">';
+
+                metricKeys.forEach((pair) => {
+                    const display = fieldValue(pair[0], order);
+                    metrics += '<div class="lookup-metric"><span class="label">' + escapeHtml(pair[1])
+                        + '</span><span class="value">' + escapeHtml(display === null ? '—' : display) + '</span></div>';
+                });
+                metrics += '</div>';
+
+                const amount = Number(order.amount || 0);
+                const filled = Number(order.filled_amount || 0);
+                const pct = amount > 0 ? Math.max(0, Math.min(100, (filled / amount) * 100)) : 0;
+                const barSide = side === 'buy' ? 'buy' : (side === 'sell' ? 'sell' : '');
+                metrics += '<div class="lookup-fill">'
+                    + '<div class="d-flex justify-content-between small text-muted mb-1"><span>میزان پر شدن</span><span class="ltr">'
+                    + escapeHtml(pct.toLocaleString('en-US', { maximumFractionDigits: 1 }))
+                    + '%</span></div>'
+                    + '<div class="lookup-fill-track"><div class="lookup-fill-bar' + (barSide ? ' is-' + barSide : '')
+                    + '" style="width:' + pct.toFixed(1) + '%"></div></div></div>';
+                summary.innerHTML = metrics;
+
+                const sections = [
+                    { title: 'بازار و شناسه', keys: ['order_id', 'market', 'market_type', 'ccy', 'client_id'] },
+                    { title: 'کارمزد', keys: ['base_fee', 'quote_fee', 'discount_fee', 'maker_fee_rate', 'taker_fee_rate'] },
+                    { title: 'آخرین اجرا', keys: ['last_fill_amount', 'last_filled_amount', 'last_fill_price', 'last_filled_price'] },
+                    { title: 'زمان', keys: ['created_at', 'updated_at'] },
+                ];
+                const used = { side: true, type: true, status: true };
+                metricKeys.forEach((pair) => { used[pair[0]] = true; });
+                sections.forEach((section) => {
+                    section.keys.forEach((key) => { used[key] = true; });
                 });
 
-                grid.innerHTML = html || '<div class="text-muted">فیلدی برای نمایش وجود ندارد.</div>';
+                const extraKeys = Object.keys(order).filter((key) => !used[key]);
+                if (extraKeys.length) {
+                    sections.push({ title: 'سایر', keys: extraKeys });
+                }
+
+                let html = '';
+                sections.forEach((section) => {
+                    let items = '';
+                    section.keys.forEach((key) => {
+                        items += detailItem(key, order);
+                    });
+                    if (!items) {
+                        return;
+                    }
+                    html += '<section class="lookup-section"><h6>' + escapeHtml(section.title)
+                        + '</h6><div class="detail-grid">' + items + '</div></section>';
+                });
+                sectionsEl.innerHTML = html;
             }
 
             function renderDeals(deals, dealsError) {
@@ -721,17 +1020,17 @@
                 let rows = '';
                 list.forEach((deal) => {
                     rows += '<tr>'
-                        + '<td class="fw-semibold">#' + escapeHtml(deal.deal_id ?? '—') + '</td>'
+                        + '<td class="fw-semibold ltr">#' + escapeHtml(deal.deal_id ?? '—') + '</td>'
                         + '<td>' + escapeHtml(sideLabel(deal.side)) + '</td>'
-                        + '<td>' + escapeHtml(fmtNum(deal.amount)) + '</td>'
-                        + '<td>' + escapeHtml(fmtNum(deal.price)) + '</td>'
-                        + '<td>' + escapeHtml(deal.role || '—') + '</td>'
-                        + '<td>' + escapeHtml(fmtNum(deal.fee)) + ' ' + escapeHtml(deal.fee_ccy || '') + '</td>'
-                        + '<td>' + escapeHtml(fmtTs(deal.created_at)) + '</td>'
+                        + '<td class="ltr">' + escapeHtml(fmtNum(deal.amount)) + '</td>'
+                        + '<td class="ltr">' + escapeHtml(fmtNum(deal.price)) + '</td>'
+                        + '<td class="ltr">' + escapeHtml(deal.role || '—') + '</td>'
+                        + '<td class="ltr">' + escapeHtml(fmtNum(deal.fee)) + ' ' + escapeHtml(deal.fee_ccy || '') + '</td>'
+                        + '<td class="ltr">' + escapeHtml(fmtTs(deal.created_at)) + '</td>'
                         + '</tr>';
                 });
 
-                wrap.innerHTML = '<div class="table-responsive"><table class="table table-hover align-middle mb-0">'
+                wrap.innerHTML = '<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">'
                     + '<thead><tr><th>Deal ID</th><th>سمت</th><th>مقدار</th><th>قیمت</th><th>نقش</th><th>کارمزد</th><th>زمان</th></tr></thead>'
                     + '<tbody>' + rows + '</tbody></table></div>';
             }
@@ -745,14 +1044,19 @@
                     header.classList.add('is-' + side);
                 }
 
-                document.getElementById('spot-lookup-modal-title').textContent = 'جزئیات سفارش #' + (order.order_id || '');
+                document.getElementById('spot-lookup-modal-title').textContent = order.order_id ? ('#' + order.order_id) : 'جزئیات سفارش';
+                const status = String(order.status || '');
+                const statusClass = (status === 'canceled' || status === 'cancelled' || status === 'rejected' || status === 'expired')
+                    ? 'is-danger'
+                    : 'is-status';
+                const sideClass = side === 'buy' || side === 'sell' ? (' is-' + side) : '';
                 document.getElementById('spot-lookup-modal-meta').innerHTML =
-                    '<span class="status-pill">' + escapeHtml(payload.market || order.market || '') + '</span>'
-                    + '<span class="status-pill">' + escapeHtml(sideLabel(side)) + '</span>'
-                    + '<span class="status-pill">' + escapeHtml(order.type || '—') + '</span>'
-                    + '<span class="status-pill">' + escapeHtml(statusLabel(order.status)) + '</span>';
+                    '<span class="lookup-pill is-market">' + escapeHtml(payload.market || order.market || '—') + '</span>'
+                    + '<span class="lookup-pill' + sideClass + '">' + escapeHtml(sideLabel(side)) + '</span>'
+                    + '<span class="lookup-pill">' + escapeHtml(order.type || '—') + '</span>'
+                    + '<span class="lookup-pill ' + statusClass + '">' + escapeHtml(statusLabel(order.status)) + '</span>';
 
-                renderDetails(order);
+                renderLookupBody(order);
                 renderDeals(payload.deals, payload.deals_error);
                 document.getElementById('spot-lookup-raw').textContent = JSON.stringify({
                     order: order,

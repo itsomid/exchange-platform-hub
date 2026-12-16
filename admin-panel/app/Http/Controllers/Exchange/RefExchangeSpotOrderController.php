@@ -50,28 +50,39 @@ class RefExchangeSpotOrderController extends Controller
         $finishedSell = ['data' => [], 'pagination' => ['total' => 0, 'has_next' => false]];
         $balances = null;
         $error = null;
+        $limit = min(100, max(1, (int) $request->input('limit', 50)));
+        $pages = [
+            'pending_buy' => $this->pageNumber($request, 'pending_buy_page'),
+            'pending_sell' => $this->pageNumber($request, 'pending_sell_page'),
+            'finished_buy' => $this->pageNumber($request, 'finished_buy_page'),
+            'finished_sell' => $this->pageNumber($request, 'finished_sell_page'),
+        ];
+        $activeTab = $request->input('tab') === 'finished' ? 'finished' : 'pending';
 
         if ($selectedCurrencyId) {
             $selectedCurrency = $currencies->firstWhere('id', (int) $selectedCurrencyId);
 
             if ($selectedCurrency) {
                 $market = strtoupper($selectedCurrency->symbol) . 'USDT';
-                $page = max(1, (int) $request->input('page', 1));
-                $limit = min(100, max(1, (int) $request->input('limit', 50)));
 
                 try {
                     $balances = $spotOrderService->getMarketBalances($selectedCurrency->symbol);
-                    $pending = $spotOrderService->getPendingOrders($market, null, $page, $limit);
-                    $finished = $spotOrderService->getFinishedOrders($market, null, $page, $limit);
-
-                    $pendingBuy = $this->splitBySide($pending, 'buy');
-                    $pendingSell = $this->splitBySide($pending, 'sell');
-                    $finishedBuy = $this->splitBySide($finished, 'buy');
-                    $finishedSell = $this->splitBySide($finished, 'sell');
-
-                    // Preserve exchange totals for summary cards
-                    $pendingBuy['pagination']['api_total'] = (int) ($pending['pagination']['total'] ?? 0);
-                    $finishedBuy['pagination']['api_total'] = (int) ($finished['pagination']['total'] ?? 0);
+                    $pendingBuy = $this->keepSide(
+                        $spotOrderService->getPendingOrders($market, 'buy', $pages['pending_buy'], $limit),
+                        'buy'
+                    );
+                    $pendingSell = $this->keepSide(
+                        $spotOrderService->getPendingOrders($market, 'sell', $pages['pending_sell'], $limit),
+                        'sell'
+                    );
+                    $finishedBuy = $this->keepSide(
+                        $spotOrderService->getFinishedOrders($market, 'buy', $pages['finished_buy'], $limit),
+                        'buy'
+                    );
+                    $finishedSell = $this->keepSide(
+                        $spotOrderService->getFinishedOrders($market, 'sell', $pages['finished_sell'], $limit),
+                        'sell'
+                    );
                 } catch (RefExchangeRequestException $e) {
                     $error = $e->getMessage() ?: 'خطا در برقراری ارتباط با ' . $selectedExchange->name;
                 }
@@ -92,8 +103,9 @@ class RefExchangeSpotOrderController extends Controller
             'finishedBuy' => $finishedBuy,
             'finishedSell' => $finishedSell,
             'error' => $error,
-            'page' => max(1, (int) $request->input('page', 1)),
-            'limit' => min(100, max(1, (int) $request->input('limit', 50))),
+            'limit' => $limit,
+            'pages' => $pages,
+            'activeTab' => $activeTab,
         ]);
     }
 
@@ -210,19 +222,18 @@ class RefExchangeSpotOrderController extends Controller
         return 'ref-exchange-spot-orders:selected-exchange:' . $request->user()->getAuthIdentifier();
     }
 
-    private function splitBySide(array $result, string $side): array
+    private function pageNumber(Request $request, string $key): int
     {
-        $filtered = array_values(array_filter(
+        return max(1, (int) $request->input($key, 1));
+    }
+
+    private function keepSide(array $result, string $side): array
+    {
+        $result['data'] = array_values(array_filter(
             $result['data'] ?? [],
             fn ($order) => strtolower((string) ($order['side'] ?? '')) === $side
         ));
 
-        return [
-            'data' => $filtered,
-            'pagination' => [
-                'total' => count($filtered),
-                'has_next' => (bool) ($result['pagination']['has_next'] ?? false),
-            ],
-        ];
+        return $result;
     }
 }
