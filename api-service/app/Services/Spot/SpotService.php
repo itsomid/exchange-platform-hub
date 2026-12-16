@@ -8,6 +8,7 @@ use App\Enums\SpotOrderStatusEnum;
 use App\Enums\SpotOrderTypeEnum;
 use App\Enums\SpotOrderSourceEnum;
 use App\Jobs\BroadcastOrderBook;
+use App\Exceptions\V1\Spot\SelfTradeException;
 use App\Exceptions\V1\Wallet\InsufficientBalanceException;
 use App\Helpers\Math;
 use App\Models\SpotOrder;
@@ -64,6 +65,8 @@ class SpotService
             if (is_null($price) || Math::comp($price, '0') !== 1) {
                 throw new InvalidArgumentException('قیمت باید بزرگتر از صفر و معتبر باشد.');
             }
+
+            $this->ensureDoesNotCrossOwnOrder($requestDTO->getUserId(), $market->id, $side, $price);
         }
 
         // Determine currency for balance check
@@ -138,6 +141,32 @@ class SpotService
         }
 
         return $response;
+    }
+
+    /**
+     * The matching engine never trades a user against themselves, so a limit order that
+     * crosses the user's own open order would rest unfilled and leave the book crossed.
+     */
+    private function ensureDoesNotCrossOwnOrder(int $userId, int $marketId, SpotOrderSideEnum $side, string $price): void
+    {
+        $isBuy = $side === SpotOrderSideEnum::BUY;
+
+        $crossedPrice = SpotOrder::query()
+            ->where('user_id', $userId)
+            ->where('market_id', $marketId)
+            ->where('side', $isBuy ? SpotOrderSideEnum::SELL : SpotOrderSideEnum::BUY)
+            ->where('type', SpotOrderTypeEnum::LIMIT)
+            ->where('status', SpotOrderStatusEnum::OPEN)
+            ->whereColumn('quantity', '>', 'filled_quantity')
+            ->where('price', $isBuy ? '<=' : '>=', $price)
+            ->orderBy('price', $isBuy ? 'asc' : 'desc')
+            ->value('price');
+
+        if ($crossedPrice !== null) {
+            throw new SelfTradeException(trans('exceptions.' . SelfTradeException::class, [
+                'price' => formatNumberTrimZeros($crossedPrice, 8),
+            ]));
+        }
     }
 
     /**

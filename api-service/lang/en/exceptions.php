@@ -27,4 +27,5 @@ return [
     \App\Infrastructure\HDWallet\Exceptions\HDDWalletServerError::class => 'Wallet service error. Please try again later.',
     \App\Infrastructure\HDWallet\Exceptions\NotFoundException::class => 'The requested information was not found.',
     \App\Exceptions\V1\Wallet\InsufficientAmountForFeeException::class => 'Amount is not enough for fee.',
+    \App\Exceptions\V1\Spot\SelfTradeException::class => 'This order crosses your own open order at :price. Cancel that order first or change the price.',
 ];
