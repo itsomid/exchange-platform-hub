@@ -57,7 +57,7 @@ class RefExchangeSpotOrderController extends Controller
             'finished_buy' => $this->pageNumber($request, 'finished_buy_page'),
             'finished_sell' => $this->pageNumber($request, 'finished_sell_page'),
         ];
-        $activeTab = $request->input('tab') === 'finished' ? 'finished' : 'pending';
+        $activeTab = $request->input('tab') === 'pending' ? 'pending' : 'finished';
 
         if ($selectedCurrencyId) {
             $selectedCurrency = $currencies->firstWhere('id', (int) $selectedCurrencyId);

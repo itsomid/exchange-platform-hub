@@ -78,9 +78,9 @@
                 <ul class="pagination pagination-sm mb-0">
                     <li class="page-item {{ $currentPage <= 1 ? 'disabled' : '' }}">
                         @if ($currentPage <= 1)
-                            <span class="page-link">قبلی</span>
+                            <span class="page-link" aria-label="صفحه قبل"><i class="fa-light fa-chevron-right"></i></span>
                         @else
-                            <a class="page-link" href="{{ $pagerUrl($currentPage - 1) }}">قبلی</a>
+                            <a class="page-link" href="{{ $pagerUrl($currentPage - 1) }}" aria-label="صفحه قبل"><i class="fa-light fa-chevron-right"></i></a>
                         @endif
                     </li>
 
@@ -109,9 +109,9 @@
 
                     <li class="page-item {{ $currentPage >= $lastPage && ! $hasNext ? 'disabled' : '' }}">
                         @if ($currentPage >= $lastPage && ! $hasNext)
-                            <span class="page-link">بعدی</span>
+                            <span class="page-link" aria-label="صفحه بعد"><i class="fa-light fa-chevron-left"></i></span>
                         @else
-                            <a class="page-link" href="{{ $pagerUrl($currentPage + 1) }}">بعدی</a>
+                            <a class="page-link" href="{{ $pagerUrl($currentPage + 1) }}" aria-label="صفحه بعد"><i class="fa-light fa-chevron-left"></i></a>
                         @endif
                     </li>
                 </ul>

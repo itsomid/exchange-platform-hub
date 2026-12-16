@@ -126,8 +126,18 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <div class="small">ایجاد: {{ $fmtTs($order['created_at'] ?? null) }}</div>
-                                    <div class="small text-muted">بروزرسانی: {{ $fmtTs($order['updated_at'] ?? null) }}</div>
+                                    @foreach (['ایجاد' => 'created_at', 'بروزرسانی' => 'updated_at'] as $tsLabel => $tsKey)
+                                        @php $ts = $fmtTs($order[$tsKey] ?? null); @endphp
+                                        <div class="small spot-ts {{ $tsKey === 'updated_at' ? 'text-muted' : '' }}">
+                                            <span>{{ $tsLabel }}:</span>
+                                            @if (is_array($ts))
+                                                <span class="spot-ts-date" dir="ltr">{{ $ts['date'] }}</span>
+                                                <span class="spot-ts-time" dir="ltr">{{ $ts['time'] }}</span>
+                                            @else
+                                                <span>{{ $ts }}</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
                                 </td>
                                 <td>
                                     <div class="d-flex align-items-center gap-1">
@@ -190,7 +200,15 @@
                                                                     <span class="label">{{ $label }}</span>
                                                                     <span class="value">
                                                                         @if (in_array($key, ['created_at', 'updated_at'], true))
-                                                                            {{ $fmtTs($order[$key]) }}
+                                                                            @php $ts = $fmtTs($order[$key]); @endphp
+                                                                            @if (is_array($ts))
+                                                                                <span class="spot-ts">
+                                                                                    <span class="spot-ts-date" dir="ltr">{{ $ts['date'] }}</span>
+                                                                                    <span class="spot-ts-time" dir="ltr">{{ $ts['time'] }}</span>
+                                                                                </span>
+                                                                            @else
+                                                                                {{ $ts }}
+                                                                            @endif
                                                                         @elseif ($key === 'price')
                                                                             {{ $displayPrice === null ? 'بازار' : $fmt($displayPrice) }}
                                                                         @elseif (in_array($key, ['amount', 'unfilled_amount', 'filled_amount', 'filled_value', 'base_fee', 'quote_fee', 'discount_fee', 'last_fill_amount', 'last_filled_amount', 'last_fill_price', 'last_filled_price', 'maker_fee_rate', 'taker_fee_rate'], true))

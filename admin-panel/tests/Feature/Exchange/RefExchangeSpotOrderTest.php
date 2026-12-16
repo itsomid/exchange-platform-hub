@@ -329,6 +329,14 @@ class RefExchangeSpotOrderTest extends TestCase
             ]))
             ->assertOk()
             ->assertSee('id="finished-pane" class="tab-pane fade show active"', false)
+            ->assertSeeInOrder([
+                'سفارش‌های تکمیل‌شده (Finished)',
+                'سفارش‌های باز (Pending)',
+            ], false)
+            ->assertSee('fa-chevron-right', false)
+            ->assertSee('fa-chevron-left', false)
+            ->assertDontSee('>قبلی<', false)
+            ->assertDontSee('>بعدی<', false)
             ->assertSee('3153310103', false)
             ->assertSee('finished-split-value">120', false)
             ->assertSee('finished-split-value">130', false)
@@ -352,6 +360,15 @@ class RefExchangeSpotOrderTest extends TestCase
                 && str_contains($url, 'side=buy')
                 && str_contains($url, 'page=1');
         });
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.ref-exchange.spot-orders.index', [
+                'exchange' => 'coinex',
+                'currency_id' => $this->currency->id,
+                'limit' => 50,
+            ]))
+            ->assertOk()
+            ->assertSee('id="finished-pane" class="tab-pane fade show active"', false);
     }
 
     public function test_lookup_surfaces_coinex_order_error(): void

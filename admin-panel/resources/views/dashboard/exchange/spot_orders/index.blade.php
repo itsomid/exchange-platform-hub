@@ -166,6 +166,20 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .spot-orders-page .spot-ts {
+            display: inline-flex;
+            direction: rtl;
+            align-items: baseline;
+            gap: 0.35rem;
+            white-space: nowrap;
+        }
+
+        .spot-orders-page .spot-ts-date,
+        .spot-orders-page .spot-ts-time {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
         .spot-orders-page .empty-state {
             padding: 2.5rem 1rem;
             text-align: center;
@@ -432,7 +446,12 @@
             if ($ms <= 0) {
                 return '—';
             }
-            return \Carbon\Carbon::createFromTimestampMs($ms)->timezone(config('app.timezone'))->format('Y/m/d H:i:s');
+            $at = \Carbon\Carbon::createFromTimestampMs($ms)->timezone(config('app.timezone'));
+
+            return [
+                'date' => $at->format('Y/m/d'),
+                'time' => $at->format('H:i:s'),
+            ];
         };
         $pendingBuyTotal = (int) ($pendingBuy['pagination']['total'] ?? count($pendingBuy['data'] ?? []));
         $pendingSellTotal = (int) ($pendingSell['pagination']['total'] ?? count($pendingSell['data'] ?? []));
@@ -440,7 +459,7 @@
         $finishedSellTotal = (int) ($finishedSell['pagination']['total'] ?? count($finishedSell['data'] ?? []));
         $pendingTotal = $pendingBuyTotal + $pendingSellTotal;
         $finishedTotal = $finishedBuyTotal + $finishedSellTotal;
-        $activeTab = ($activeTab ?? 'pending') === 'finished' ? 'finished' : 'pending';
+        $activeTab = ($activeTab ?? 'finished') === 'pending' ? 'pending' : 'finished';
     @endphp
 
     <div class="spot-orders-page">
@@ -633,19 +652,19 @@
                 <div class="card-body p-3">
                     <ul class="nav nav-pills nav-fill gap-2" id="spotOrderTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link {{ $activeTab === 'pending' ? 'active' : '' }} w-100 d-flex align-items-center justify-content-center gap-2 py-3"
-                                id="pending-tab" data-bs-toggle="pill" data-bs-target="#pending-pane" type="button" role="tab">
-                                <i class="fa-light fa-clock"></i>
-                                سفارش‌های باز (Pending)
-                                <span class="badge bg-white text-warning ms-1">{{ number_format($pendingTotal) }}</span>
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
                             <button class="nav-link {{ $activeTab === 'finished' ? 'active' : '' }} w-100 d-flex align-items-center justify-content-center gap-2 py-3"
                                 id="finished-tab" data-bs-toggle="pill" data-bs-target="#finished-pane" type="button" role="tab">
                                 <i class="fa-light fa-circle-check"></i>
                                 سفارش‌های تکمیل‌شده (Finished)
                                 <span class="badge bg-white text-primary ms-1">{{ number_format($finishedTotal) }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link {{ $activeTab === 'pending' ? 'active' : '' }} w-100 d-flex align-items-center justify-content-center gap-2 py-3"
+                                id="pending-tab" data-bs-toggle="pill" data-bs-target="#pending-pane" type="button" role="tab">
+                                <i class="fa-light fa-clock"></i>
+                                سفارش‌های باز (Pending)
+                                <span class="badge bg-white text-warning ms-1">{{ number_format($pendingTotal) }}</span>
                             </button>
                         </li>
                     </ul>
@@ -870,18 +889,29 @@
                 return num.toLocaleString('en-US', { maximumFractionDigits: 8 });
             }
 
-            function fmtTs(value) {
+            function fmtTsParts(value) {
                 const ms = Number(value);
                 if (!ms) {
-                    return '—';
+                    return null;
                 }
                 const date = new Date(ms);
                 if (Number.isNaN(date.getTime())) {
-                    return '—';
+                    return null;
                 }
                 const pad = (n) => String(n).padStart(2, '0');
-                return date.getFullYear() + '/' + pad(date.getMonth() + 1) + '/' + pad(date.getDate())
-                    + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
+                return {
+                    date: date.getFullYear() + '/' + pad(date.getMonth() + 1) + '/' + pad(date.getDate()),
+                    time: pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds()),
+                };
+            }
+
+            function fmtTsHtml(value) {
+                const parts = fmtTsParts(value);
+                if (!parts) {
+                    return '—';
+                }
+                return '<span class="spot-ts"><span class="spot-ts-date" dir="ltr">' + escapeHtml(parts.date)
+                    + '</span><span class="spot-ts-time" dir="ltr">' + escapeHtml(parts.time) + '</span></span>';
             }
 
             function sideLabel(side) {
@@ -901,7 +931,8 @@
                     return null;
                 }
                 if (key === 'created_at' || key === 'updated_at') {
-                    return fmtTs(value);
+                    const parts = fmtTsParts(value);
+                    return parts ? parts.date + ' ' + parts.time : '—';
                 }
                 if (key === 'side') {
                     return sideLabel(value);
@@ -932,9 +963,12 @@
                     return '';
                 }
                 const wide = key === 'client_id' || key === 'order_id';
+                const inner = (key === 'created_at' || key === 'updated_at')
+                    ? fmtTsHtml(order[key])
+                    : escapeHtml(display);
                 return '<div class="detail-item' + (wide ? ' is-wide' : '') + '"><span class="label">'
                     + escapeHtml(fieldLabels[key] || key)
-                    + '</span><span class="value">' + escapeHtml(display) + '</span></div>';
+                    + '</span><span class="value">' + inner + '</span></div>';
             }
 
             function renderLookupBody(order) {
@@ -1026,7 +1060,7 @@
                         + '<td class="ltr">' + escapeHtml(fmtNum(deal.price)) + '</td>'
                         + '<td class="ltr">' + escapeHtml(deal.role || '—') + '</td>'
                         + '<td class="ltr">' + escapeHtml(fmtNum(deal.fee)) + ' ' + escapeHtml(deal.fee_ccy || '') + '</td>'
-                        + '<td class="ltr">' + escapeHtml(fmtTs(deal.created_at)) + '</td>'
+                        + '<td>' + fmtTsHtml(deal.created_at) + '</td>'
                         + '</tr>';
                 });
 
