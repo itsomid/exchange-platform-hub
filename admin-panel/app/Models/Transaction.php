@@ -28,6 +28,7 @@ class Transaction extends Model
         'deposit_id',
         'withdrawal_id',
         'otc_order_id',
+        'spot_trade_id',
         'bot_wallet_transfer_id',
         'sweeper_tx_id',
         'amount',

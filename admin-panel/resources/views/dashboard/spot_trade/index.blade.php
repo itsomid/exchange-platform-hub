@@ -320,6 +320,14 @@
                                 $refExchangeName = $spotTrade->refExchangeDisplayName($activeRefExchange?->name);
                                 $refTx = $spotTrade->refExchangeTransaction;
                                 $refFilledValue = $refTx?->response_data['filled_value'] ?? null;
+                                $refCompletedAt = $refTx?->completedAt();
+                                $refAdminName = trim((string) ($refTx?->admin?->fullname() ?? ''));
+                                $refCompletedLate = $refCompletedAt
+                                    && $spotTrade->created_at
+                                    && ($refCompletedAt->getTimestamp() - $spotTrade->created_at->getTimestamp()) > 180;
+                                $refWasManual = $refAdminName !== ''
+                                    || in_array((int) $spotTrade->id, $manualRefTradeIds ?? [], true)
+                                    || $refCompletedLate;
                             @endphp
                             <tr class="table-striped">
                                 <td>{{ $spotTrade->id }}</td>
@@ -608,6 +616,29 @@
                                                                     <div class="col-6 col-lg-3">
                                                                         <span class="spot-trade-detail__label">کارمزد صرافی</span>
                                                                         <div class="fw-medium font-number" dir="ltr">{{ formatNumberTrimZeros($refTx->fee ?? 0) }}</div>
+                                                                    </div>
+                                                                    <div class="col-6 col-lg-3">
+                                                                        <span class="spot-trade-detail__label">زمان تکمیل</span>
+                                                                        @if ($refCompletedAt)
+                                                                            <div class="fw-medium">{{ \App\Helpers\DateFormatter::convertToPersianDate($refCompletedAt, '%Y/%m/%d H:i:s') }}</div>
+                                                                            <div class="text-muted small font-number" dir="ltr">{{ $refCompletedAt->format('Y/m/d H:i:s') }}</div>
+                                                                        @else
+                                                                            <div class="fw-medium">—</div>
+                                                                        @endif
+                                                                    </div>
+                                                                    <div class="col-6 col-lg-3">
+                                                                        <span class="spot-trade-detail__label">انجام‌دهنده</span>
+                                                                        <div class="fw-medium">
+                                                                            @if ($refAdminName !== '')
+                                                                                <span class="badge bg-label-warning">دستی</span>
+                                                                                {{ $refAdminName }}
+                                                                            @elseif ($refWasManual)
+                                                                                <span class="badge bg-label-warning">دستی</span>
+                                                                                <span class="text-muted">نام ادمین ثبت نشده</span>
+                                                                            @else
+                                                                                <span class="badge bg-label-secondary">خودکار</span>
+                                                                            @endif
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                             @else

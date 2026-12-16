@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ExchangeTransaction extends Model
 {
@@ -20,6 +21,7 @@ class ExchangeTransaction extends Model
         'response',
         'orderable_id',
         'orderable_type',
+        'admin_id',
     ];
 
     public function getResponseAttribute($value)
@@ -131,6 +133,31 @@ class ExchangeTransaction extends Model
     public function exchange()
     {
         return $this->belongsTo(Exchange::class, 'exchange_id');
+    }
+
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class);
+    }
+
+    /**
+     * When the reference exchange accepted the order.
+     * Binance sends transactTime in milliseconds; older payloads may use seconds.
+     */
+    public function completedAt(): ?Carbon
+    {
+        $createdAt = $this->response_data['created_at'] ?? null;
+
+        if ($createdAt) {
+            $timestamp = (int) $createdAt;
+            $date = $timestamp > 9999999999
+                ? Carbon::createFromTimestampMs($timestamp)
+                : Carbon::createFromTimestamp($timestamp);
+
+            return $date->timezone('Asia/Tehran');
+        }
+
+        return $this->created_at?->timezone('Asia/Tehran');
     }
 
     public function getFormattedCreatedAtAttribute()

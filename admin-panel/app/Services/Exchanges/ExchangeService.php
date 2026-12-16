@@ -365,7 +365,7 @@ class ExchangeService
      * Trigger a sell order in the reference exchange for a spot trade
      * that was completed without reference exchange sell
      */
-    public function triggerRefExchangeSellForSpotTrade(int $spotTradeId): TriggerRefExchangeSellResponseDTO
+    public function triggerRefExchangeSellForSpotTrade(int $spotTradeId, ?int $adminId = null): TriggerRefExchangeSellResponseDTO
     {
         $spotTrade = SpotTrade::with(['market.activeExchangePrice.exchange'])->findOrFail($spotTradeId);
 
@@ -405,6 +405,7 @@ class ExchangeService
                 $spotTrade->refExchangeTransaction()->create([
                     'order_id' => $response->getOrderId(),
                     'exchange_id' => $exchange->id,
+                    'admin_id' => $adminId,
                     'market' => $response->getMarket(),
                     'currency_symbol' => $response->getCurrencySymbol(),
                     'amount' => $response->getAmount(),
@@ -438,6 +439,7 @@ class ExchangeService
                         'user_id' => $systemUserId,
                         'wallet_id' => $feeWallet->id,
                         'spot_trade_id' => $spotTrade->id,
+                        'admin_id' => $adminId,
                         'amount' => -$response->getDiscountFee(),
                         'balance' => $feeWallet->balance - $response->getDiscountFee(),
                         'coin_price' => $feeCurrency === 'USDT' ? "1" : $feePrice,
@@ -469,6 +471,7 @@ class ExchangeService
                     'user_id' => $systemUserId,
                     'wallet_id' => $quoteCurrencyWallet->id,
                     'spot_trade_id' => $spotTrade->id,
+                    'admin_id' => $adminId,
                     'amount' => $quoteAmount,
                     'balance' => $quoteCurrencyWallet->balance + (float)$quoteAmount,
                     'coin_price' => $quoteCoinPrice,
@@ -489,6 +492,7 @@ class ExchangeService
                     'user_id' => $systemUserId,
                     'wallet_id' => $baseCurrencyWallet->id,
                     'spot_trade_id' => $spotTrade->id,
+                    'admin_id' => $adminId,
                     'amount' => -$response->getFilledAmount(),
                     'balance' => $baseCurrencyWallet->balance - (float)$response->getFilledAmount(),
                     'coin_price' => $market->activeExchangePrice->price ?? "0",
@@ -541,7 +545,7 @@ class ExchangeService
      * Manual market buy on the reference exchange for a spot trade where the user
      * bought from the bot and the automatic buy did not complete.
      */
-    public function triggerRefExchangeBuyForSpotTrade(int $spotTradeId): TriggerRefExchangeSellResponseDTO
+    public function triggerRefExchangeBuyForSpotTrade(int $spotTradeId, ?int $adminId = null): TriggerRefExchangeSellResponseDTO
     {
         $spotTrade = SpotTrade::with(['market.activeExchangePrice.exchange'])->findOrFail($spotTradeId);
 
@@ -581,6 +585,7 @@ class ExchangeService
                 $spotTrade->refExchangeTransaction()->create([
                     'order_id' => $response->getOrderId(),
                     'exchange_id' => $exchange->id,
+                    'admin_id' => $adminId,
                     'market' => $response->getMarket(),
                     'currency_symbol' => $response->getCurrencySymbol(),
                     'amount' => $response->getAmount(),
@@ -614,6 +619,7 @@ class ExchangeService
                         'user_id' => $systemUserId,
                         'wallet_id' => $feeWallet->id,
                         'spot_trade_id' => $spotTrade->id,
+                        'admin_id' => $adminId,
                         'amount' => -$response->getDiscountFee(),
                         'balance' => $feeWallet->balance - $response->getDiscountFee(),
                         'coin_price' => $feeCurrency === 'USDT' ? "1" : $feePrice,
@@ -645,6 +651,7 @@ class ExchangeService
                     'user_id' => $systemUserId,
                     'wallet_id' => $quoteCurrencyWallet->id,
                     'spot_trade_id' => $spotTrade->id,
+                    'admin_id' => $adminId,
                     'amount' => -$quoteAmount,
                     'balance' => $quoteCurrencyWallet->balance - (float)$quoteAmount,
                     'coin_price' => $quoteCoinPrice,
@@ -670,6 +677,7 @@ class ExchangeService
                     'user_id' => $systemUserId,
                     'wallet_id' => $baseCurrencyWallet->id,
                     'spot_trade_id' => $spotTrade->id,
+                    'admin_id' => $adminId,
                     'amount' => $receivedBase,
                     'balance' => $baseCurrencyWallet->balance + (float)$receivedBase,
                     'coin_price' => $market->activeExchangePrice->price ?? "0",

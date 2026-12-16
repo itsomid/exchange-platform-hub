@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Exchange;
 use App\Models\SpotTrade;
 use App\Models\Market;
+use App\Models\Transaction;
+use Illuminate\Support\Collection;
 use App\Services\Exchanges\ExchangeService;
 use Illuminate\Http\Request;
 use App\Models\TradingCommission;
@@ -22,6 +24,7 @@ class SpotTradeController extends Controller
             'takerOrder.user',
             'commission',
             'refExchangeTransaction.exchange',
+            'refExchangeTransaction.admin',
         ]);
 
         // Handle sorting
@@ -59,6 +62,7 @@ class SpotTradeController extends Controller
             'spotTrades' => $spotTrades,
             'markets' => $markets,
             'activeRefExchange' => Exchange::query()->where('is_active', true)->first(),
+            'manualRefTradeIds' => $this->manualRefExchangeTradeIds($spotTrades->getCollection()),
         ]);
     }
 
@@ -155,9 +159,11 @@ class SpotTradeController extends Controller
             ], 400);
         }
 
+        $adminId = auth()->id() ? (int) auth()->id() : null;
+
         $result = $isBuy
-            ? $exchangeService->triggerRefExchangeBuyForSpotTrade($spotTradeId)
-            : $exchangeService->triggerRefExchangeSellForSpotTrade($spotTradeId);
+            ? $exchangeService->triggerRefExchangeBuyForSpotTrade($spotTradeId, $adminId)
+            : $exchangeService->triggerRefExchangeSellForSpotTrade($spotTradeId, $adminId);
 
         return response()->json([
             'success' => $result->isSuccess(),
@@ -190,5 +196,31 @@ class SpotTradeController extends Controller
         $spotTrade->update(['notes' => $request->input('notes')]);
 
         return response()->json(['success' => true, 'message' => 'نوت با موفقیت ذخیره شد.']);
+    }
+
+    /**
+     * Past manual fills only say «دستی» on the ledger. The acting admin was not stored.
+     *
+     * @param  Collection<int, SpotTrade>  $trades
+     * @return array<int, int>
+     */
+    private function manualRefExchangeTradeIds(Collection $trades): array
+    {
+        $ids = $trades
+            ->filter(fn (SpotTrade $trade) => $trade->refExchangeTransaction && ! $trade->refExchangeTransaction->admin_id)
+            ->pluck('id');
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return Transaction::query()
+            ->whereIn('spot_trade_id', $ids)
+            ->where('description', 'like', '%دستی%')
+            ->pluck('spot_trade_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 }
