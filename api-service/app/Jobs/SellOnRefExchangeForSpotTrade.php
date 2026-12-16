@@ -51,12 +51,7 @@ class SellOnRefExchangeForSpotTrade implements ShouldQueue
                 return;
             }
 
-            Log::channel('spot-ref-exchange')->info("Starting ref exchange sell for spot trade", [
-                'spot_trade_id' => $this->spotTradeId,
-                'market_id' => $this->marketId,
-                'quantity' => $this->quantity,
-            ]);
-
+    
             $response = $exchangeService->sellForSpot(
                 resolve(SpotRefExchangeSellRequestDTO::class)
                     ->setSpotTradeId($this->spotTradeId)
@@ -67,11 +62,7 @@ class SellOnRefExchangeForSpotTrade implements ShouldQueue
             if ($response->isDone()) {
                 $spotTrade->update(['ref_exchange_sell_status' => RefExchangeSellStatusEnum::COMPLETED]);
 
-                Log::channel('spot-ref-exchange')->info("Ref exchange sell completed successfully for spot trade", [
-                    'spot_trade_id' => $this->spotTradeId,
-                    'market_id' => $this->marketId,
-                    'quantity' => $this->quantity,
-                ]);
+            
             } else {
                 // Keep PENDING so admin can trigger manually via the admin panel button
                 Log::channel('spot-ref-exchange')->error("Ref exchange sell failed for spot trade", [
