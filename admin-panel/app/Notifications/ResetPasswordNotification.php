@@ -38,7 +38,6 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
     {
         $expiration = now()->addMinutes(5)->diffForHumans();
         return (new MailMessage)
-            ->from('info@bitexroomex.com', 'BitexRoom')
             ->view('mail.auth.reset-password', [
                 'url' => $this->url,
                 'expiration'=>$expiration,
