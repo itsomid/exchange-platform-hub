@@ -29,7 +29,7 @@ class ResetPasswordMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            from: new Address('info@bitexroom.com', 'BitexRoom'),
+            from: new Address('info@bitexroomex.com', 'BitexRoom'),
             to: [$this->user->email],
             subject: 'بازبابی رمز عبور (پنل کاربری)',
         );
