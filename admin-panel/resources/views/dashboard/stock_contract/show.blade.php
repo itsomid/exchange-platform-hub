@@ -35,12 +35,12 @@
                     <div class="mb-4">
                         <h6 class="fw-bold">اطلاعات قرارداد</h6>
                         <div class="d-flex flex-column gap-2">
-                            <div class="d-flex justify-content-between">
+                            <div class="d-flex justify-content-between">وضعیت
                                 <span class="text-muted">شماره قرارداد:</span>
                                 <span class="fw-medium">{{ $stockContract->contract_number }}</span>
                             </div>
                             <div class="d-flex justify-content-between">
-                                <span class="text-muted">وضعیت:</span>
+                                <span class="text-muted">وضعیت قرارداد:</span>
                                 <span class="badge bg-label-{{ $stockContract->contract_status->color() }} rounded p-2">
                                     {{ $stockContract->contract_status->label() }}
                                 </span>
