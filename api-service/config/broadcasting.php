@@ -40,8 +40,11 @@ return [
                 'port' => env('REVERB_PORT', 443),
                 'scheme' => env('REVERB_SCHEME', 'https'),
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
+                // Broadcasts also run inside web workers; don't hold one for the default 30s.
+                'timeout' => 3,
             ],
             'client_options' => [
+                'connect_timeout' => 2,
                 // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
             ],
         ],

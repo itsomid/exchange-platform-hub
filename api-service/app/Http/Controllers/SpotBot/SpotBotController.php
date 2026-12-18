@@ -9,6 +9,7 @@ use App\Enums\SpotOrderSourceEnum;
 use App\Exceptions\V1\Wallet\InsufficientBalanceException;
 use App\Http\Controllers\Controller;
 use App\Helpers\Math;
+use App\Jobs\BroadcastOrderBook;
 use App\Models\Currency;
 use App\Models\Market;
 use App\Models\Setting;
@@ -22,6 +23,7 @@ use App\Services\SpotBot\DTO\InMemoryBotOrderDTO;
 use App\Repositories\Interfaces\WalletRepositoryInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -196,7 +198,7 @@ class SpotBotController extends Controller
             }
 
             // Broadcast orderbook update after generating all orders
-            \App\Jobs\BroadcastOrderBook::dispatch($market->id);
+            Bus::dispatchAfterResponse(new BroadcastOrderBook($market->id));
 
             // Trigger matching for existing user orders with newly created bot orders
             $matchingResult = $this->triggerMatchingForExistingOrders($market->id);
@@ -521,7 +523,7 @@ class SpotBotController extends Controller
             $result = $this->cancelBotOrdersForMarket($setting->fake_user_id, $market->id, $market);
 
             // Broadcast orderbook update after cancelling orders
-            \App\Jobs\BroadcastOrderBook::dispatch($market->id);
+            Bus::dispatchAfterResponse(new BroadcastOrderBook($market->id));
 
             return response()->json([
                 'success' => true,
@@ -678,7 +680,7 @@ class SpotBotController extends Controller
             }
 
             // Final broadcast after all replacements are done
-            \App\Jobs\BroadcastOrderBook::dispatch($market->id);
+            Bus::dispatchAfterResponse(new BroadcastOrderBook($market->id));
 
             // Trigger matching for existing user orders with newly created bot orders
             $matchingResult = $this->triggerMatchingForExistingOrders($market->id);
@@ -769,7 +771,7 @@ class SpotBotController extends Controller
                 $totalCancelled += $cancelResult['total_cancelled'];
                 $totalErrors += count($cancelResult['errors']);
 
-                \App\Jobs\BroadcastOrderBook::dispatch($market->id);
+                Bus::dispatchAfterResponse(new BroadcastOrderBook($market->id));
 
                 $results[] = [
                     'currency_id' => $setting->currency_id,
