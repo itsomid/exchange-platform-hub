@@ -194,13 +194,8 @@
                 <div class="row mb-3">
                     <div class="col-md-4 col-sm-6 mb-2">
                         <label class="form-label" for="market">بازار:</label>
-                        <x-market-select
-                            name="market"
-                            id="market"
-                            :markets="$markets ?? collect()"
-                            :selected="request()->input('market', '')"
-                            empty-label="همه بازارها"
-                        />
+                        <x-market-select name="market" id="market" :markets="$markets ?? collect()" :selected="request()->input('market', '')"
+                            empty-label="همه بازارها" />
                     </div>
                     <div class="col-md-4 col-sm-6 mb-2">
                         <label class="form-label" for="type">نوع معامله:</label>
@@ -381,7 +376,7 @@
                             @endif
                             @if (request()->filled('ref_exchange_status'))
                                 <span class="badge bg-warning">صرافی مرجع:
-                                    {{ collect(explode(',', request()->input('ref_exchange_status')))->map(fn ($s) => \App\Enums\RefExchangeSellStatusEnum::tryFrom(trim($s))?->label() ?? $s)->join('، ') }}</span>
+                                    {{ collect(explode(',', request()->input('ref_exchange_status')))->map(fn($s) => \App\Enums\RefExchangeSellStatusEnum::tryFrom(trim($s))?->label() ?? $s)->join('، ') }}</span>
                             @endif
                         </div>
                     </div>
@@ -497,7 +492,8 @@
                                 </td>
                                 <td>
                                     <div class="d-flex flex-column">
-                                        <a href="" class="text-heading text-truncate">
+                                        <a href="{{ route('admin.inquiry.user-details', ['user' => $order->user]) }}"
+                                            class="text-heading text-truncate">
                                             <small class="fw-medium">{{ $order->user->email }}</small>
                                         </a>
                                         <small>{{ $order->user->username }}</small>

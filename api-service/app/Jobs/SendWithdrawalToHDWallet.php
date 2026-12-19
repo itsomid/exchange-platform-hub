@@ -84,7 +84,7 @@ class SendWithdrawalToHDWallet implements ShouldQueue
                 ->onQueue('api-withdrawal-check')
                ->delay(now()->addMinutes(2)); // Start checking after 2 minutes
 
-            Log::info("Withdrawal {$this->withdrawalId} sent to HD Wallet successfully and status checking scheduled");
+        
         } catch (Throwable $e) {
             DB::rollBack();
 
