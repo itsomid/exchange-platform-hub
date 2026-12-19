@@ -140,9 +140,8 @@ class CheckWithdrawalStatus implements ShouldQueue
 
             // Send admin notification with actual failure reason
             AdminNotification::sendWithdrawalFailed(
-                $responseDTO->getCurrencySymbol(),
+                $withdrawal,
                 $responseDTO->getAmount(),
-                $withdrawal->user,
                 $responseDTO->getDescription() ?? 'Withdrawal failed'
             );
         } catch (Throwable $e) {

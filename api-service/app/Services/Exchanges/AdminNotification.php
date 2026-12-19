@@ -3,7 +3,7 @@
 namespace App\Services\Exchanges;
 
 use App\Models\Admin;
-use App\Models\User;
+use App\Models\Withdrawal;
 use App\Notifications\OTCSellFailed;
 use App\Notifications\RefExchangeOrderFailed;
 use App\Notifications\WalletChainNotFound;
@@ -11,10 +11,10 @@ use App\Notifications\WithdrawalFailed;
 
 class AdminNotification
 {
-    public static function sendWithdrawalFailed(string $currencyName, string $amount, User $user, string $description): void
+    public static function sendWithdrawalFailed(Withdrawal $withdrawal, string $sentAmount, string $reason): void
     {
-        Admin::query()->where('is_active', true)->role('tech_developers')->get()->unique('id')->each(function ($admin) use ($currencyName, $amount, $user, $description) {
-            $admin->notify(new WithdrawalFailed($currencyName, $amount, $user, $description));
+        Admin::query()->where('is_active', true)->role('tech_developers')->get()->unique('id')->each(function ($admin) use ($withdrawal, $sentAmount, $reason) {
+            $admin->notify(new WithdrawalFailed($withdrawal, $sentAmount, $reason));
         });
     }
 
