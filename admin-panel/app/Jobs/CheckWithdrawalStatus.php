@@ -69,7 +69,6 @@ class CheckWithdrawalStatus implements ShouldQueue
                 
             } elseif ($responseDTO->getStatus() === 'failed') {
                 $this->handleFailedWithdrawal($withdrawal, $responseDTO);
-                Log::info("Withdrawal {$this->withdrawalId} marked as failed automatically");
                 
             } else {
                 // Status is still pending/processing, schedule another check
@@ -151,6 +150,8 @@ class CheckWithdrawalStatus implements ShouldQueue
             $this->unlockBalance($withdrawal);
 
             DB::commit();
+
+            $withdrawal->logFailure();
 
         } catch (Throwable $e) {
             DB::rollBack();

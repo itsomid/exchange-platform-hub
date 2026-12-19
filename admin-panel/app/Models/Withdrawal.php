@@ -7,6 +7,7 @@ use App\Enums\WithdrawalStatusEnum;
 use App\Filters\Filterable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\HasApiTokens;
 
 class Withdrawal extends Model
@@ -87,6 +88,22 @@ class Withdrawal extends Model
         }
 
         return str_replace('{hash}', $this->transaction_hash, $this->currencyChain->explorer_tx_url);
+    }
+
+    /**
+     * Record the failure in the "withdrawal-failures" log channel (hd-wallet.log + Sentry).
+     * Call after `description` holds the failure reason.
+     */
+    public function logFailure(): void
+    {
+        Log::channel('withdrawal-failures')->error('Withdrawal failed: '.$this->description, [
+            'withdrawal_id' => $this->id,
+            'user_id' => $this->user_id,
+            'status' => $this->status->value,
+            'currency' => $this->currency_symbol,
+            'network' => $this->currencyChain?->chain_name,
+            'amount' => $this->amount,
+        ]);
     }
 
 }

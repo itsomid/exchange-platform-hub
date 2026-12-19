@@ -411,6 +411,7 @@ class WithdrawalService
                                 'status' => WithdrawalStatusEnum::FAILED,
                                 'description' => $responseDTO->getDescription()
                             ]);
+                            DB::afterCommit(fn () => $lockedWithdrawal->logFailure());
 
                             $failedWallet = Wallet::query()
                                 ->where('user_id', $lockedWithdrawal->user_id)

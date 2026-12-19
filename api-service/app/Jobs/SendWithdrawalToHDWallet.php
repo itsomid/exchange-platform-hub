@@ -127,9 +127,7 @@ class SendWithdrawalToHDWallet implements ShouldQueue
 
             DB::commit();
 
-            Log::error("Withdrawal {$this->withdrawalId} job failed, kept as QUEUED for review", [
-                'error' => $exception->getMessage()
-            ]);
+            $withdrawal->logFailure();
         } catch (Throwable $e) {
             DB::rollBack();
             Log::error("Failed to update withdrawal {$this->withdrawalId} after job failure", [

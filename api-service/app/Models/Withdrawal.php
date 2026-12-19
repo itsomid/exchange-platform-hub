@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\WithdrawalStatusEnum;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Log;
 
 /**
  * @property string               $amount
@@ -83,5 +84,21 @@ class Withdrawal extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Record the failure in the "withdrawal-failures" log channel (hd-wallet.log + Sentry).
+     * Call after `description` holds the failure reason.
+     */
+    public function logFailure(): void
+    {
+        Log::channel('withdrawal-failures')->error('Withdrawal failed: '.$this->description, [
+            'withdrawal_id' => $this->id,
+            'user_id' => $this->user_id,
+            'status' => $this->status->value,
+            'currency' => $this->currency_symbol,
+            'network' => $this->currencyChain?->chain_name,
+            'amount' => $this->amount,
+        ]);
     }
 }

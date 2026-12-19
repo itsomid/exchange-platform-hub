@@ -139,9 +139,7 @@ class SendAdminWithdrawalToHDWallet implements ShouldQueue
 
             DB::commit();
 
-            Log::error("Withdrawal {$this->withdrawalId} job failed, kept as QUEUED for admin review", [
-                'error' => $exception->getMessage()
-            ]);
+            $withdrawal->logFailure();
 
         } catch (Throwable $e) {
             DB::rollBack();

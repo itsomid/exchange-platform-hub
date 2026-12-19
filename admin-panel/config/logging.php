@@ -156,6 +156,13 @@ return [
             'path' => storage_path('logs/legacy.log'),
             'level' => 'error',
         ],
+
+        // Failed user withdrawals: written to hd-wallet.log and sent to Sentry
+        'withdrawal-failures' => [
+            'driver' => 'stack',
+            'channels' => ['hd-wallet', 'sentry'],
+            'ignore_exceptions' => true, // a logging problem must not break the withdrawal flow
+        ],
     ],
 
 ];
