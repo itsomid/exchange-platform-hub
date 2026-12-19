@@ -261,6 +261,11 @@
                 <!-- Advanced Filters Row (Initially Hidden) -->
                 <div class="row mb-3" id="advancedFilters" style="display: none;">
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label class="form-label" for="id">آیدی معامله:</label>
+                        <input type="number" name="id" class="form-control" id="id"
+                            value="{{ request()->input('id') }}" placeholder="مثلاً 12345" min="1">
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label class="form-label" for="date_from">از تاریخ:</label>
                         <input type="text" name="date_from" class="form-control" id="date_from" data-jdp
                             value="{{ request()->input('date_from') }}" placeholder="1403/01/01" autocomplete="off">
@@ -308,6 +313,7 @@
                         'type',
                         'status',
                         'user',
+                        'id',
                         'from_id',
                         'to_id',
                         'date_from',
@@ -345,6 +351,9 @@
                                 @else
                                     <span class="badge bg-primary">کاربر: #{{ request()->input('user') }}</span>
                                 @endif
+                            @endif
+                            @if (request()->filled('id'))
+                                <span class="badge bg-primary">آیدی معامله: {{ request()->input('id') }}</span>
                             @endif
                             @if (request()->filled('from_id'))
                                 <span class="badge bg-primary">آیدی ≥ {{ request()->input('from_id') }}</span>
@@ -689,7 +698,7 @@
             });
 
             // Auto-show advanced filters if any advanced input has a value
-            const advancedInputs = ['date_from', 'date_to', 'quantity_min', 'quantity_max', 'total_value_min',
+            const advancedInputs = ['id', 'date_from', 'date_to', 'quantity_min', 'quantity_max', 'total_value_min',
                 'total_value_max'
             ];
             let hasAdvancedValue = false;
