@@ -23,6 +23,7 @@ class PermissionList
             ['session.destroy', 'حذف نشست های فعال'],
 
             ['user.index', 'مشاهده صفحه لیست کاربران'],
+            ['user.inquiry', 'استعلام کاربر'],
             ['user.create', 'افزودن کاربر جدید'],
             ['user.edit', 'ویرایش کاربر'],
             ['user.edit-note', 'ویرایش یادداشت کاربر'],

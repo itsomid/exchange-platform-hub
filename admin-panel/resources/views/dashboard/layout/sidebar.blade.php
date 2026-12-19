@@ -96,7 +96,7 @@
                     </a>
                 </li>
             @endcan
-            @can('user.index')
+            @can('user.inquiry')
                 <li class="menu-item @if (request()->is('admin/inquiry*')) active @endif">
                     <a disabled="" href="{{ route('admin.inquiry.index') }}" class="menu-link">
                         <i class="menu-icon fa-light fa-user-alt fa-lg"></i>

@@ -83,7 +83,7 @@ class AdminSearchCatalog
             self::page('users', 'مدیریت کاربران', 'افراد و دپارتمان‌ها', 'admin.user.index', 'fa-light fa-users', 'user users مشتری کاربران', 100, 'user.index'),
             self::page('blocked-users', 'کاربران مسدود شده', 'افراد و دپارتمان‌ها', 'admin.user.financial-status', 'fa-regular fa-user-lock', 'block مسدود بلاک مالی', 40, 'user.index'),
             self::page('locked-balances', 'دارایی مسدود شده', 'افراد و دپارتمان‌ها', 'admin.locked-balance.index', 'fa-regular fa-lock', 'locked balance دارایی قفل', 24, 'wallet'),
-            self::page('inquiry', 'استعلام کاربر', 'افراد و دپارتمان‌ها', 'admin.inquiry.index', 'fa-light fa-user', 'inquiry استعلام احراز', 30, 'user.index'),
+            self::page('inquiry', 'استعلام کاربر', 'افراد و دپارتمان‌ها', 'admin.inquiry.index', 'fa-light fa-user', 'inquiry استعلام احراز', 30, 'user.inquiry'),
             self::page('referral-codes', 'کدهای معرف', 'مدیریت فروش', 'admin.referral_code.index', 'fa-regular fa-user-tag', 'referral معرف رفرال', 28, 'referral_code.index'),
 
             self::page('transactions', 'لیست تراکنش‌ها', 'مالی و خریدها', 'admin.transaction.index', 'fa-regular fa-chart-candlestick', 'transaction تراکنش', 92, 'transaction'),

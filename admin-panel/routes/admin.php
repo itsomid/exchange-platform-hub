@@ -188,15 +188,15 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
         Route::get('/{user}/wallets', [UserWalletController::class, 'userWallets'])->name('wallet.index')->can('wallet');
         Route::get('/{user}/wallets/{wallet}/{type}', [UserWalletController::class, 'walletDetails'])->name('wallet.detail')->can('wallet');
 
-        Route::get('/{user}/inquiry', [InquiryController::class, 'userDetails'])->name('inquiry.user-details')->can('user.index');
+        Route::get('/{user}/inquiry', [InquiryController::class, 'userDetails'])->name('inquiry.user-details')->can('user.inquiry');
 
         Route::get('/{user}/login-as-user/', [UserController::class, 'loginAsUser'])->name('user.login-as-user')->can('user.login-as-customer');
     });
 
 
-    Route::get('/inquiry', [InquiryController::class, 'index'])->name('inquiry.index')->can('user.index');
-    Route::post('/inquiry', [InquiryController::class, 'submit'])->name('inquiry.submit')->can('user.index');
-    Route::post('/inquiry/create-wallet', [InquiryController::class, 'createWallet'])->name('inquiry.create-wallet')->can('user.index');
+    Route::get('/inquiry', [InquiryController::class, 'index'])->name('inquiry.index')->can('user.inquiry');
+    Route::post('/inquiry', [InquiryController::class, 'submit'])->name('inquiry.submit')->can('user.inquiry');
+    Route::post('/inquiry/create-wallet', [InquiryController::class, 'createWallet'])->name('inquiry.create-wallet')->can('user.inquiry');
 
     Route::get('/role/{admin}', [AdminRoleController::class, 'edit'])->name('role.user.edit')->can('roles.permissions');
     Route::patch('/role/{admin}', [AdminRoleController::class, 'update'])->name('role.user.update')->can('roles.permissions');
