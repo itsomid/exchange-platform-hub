@@ -45,6 +45,7 @@ class DatabaseSeeder extends Seeder
 //            TransactionSeeder::class,
             NodeProviderSeeder::class,
             BotGlobalSettingsSeeder::class,
+            EducationMenuSeeder::class,
 //            ExternalApiConfigSeeder::class,
 //            OTCBuySeeder::class,
 //            DepositSeeder::class,

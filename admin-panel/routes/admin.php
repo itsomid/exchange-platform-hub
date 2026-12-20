@@ -62,6 +62,7 @@ use App\Http\Controllers\Admin\Bot\BotSellMigrationController;
 use App\Http\Controllers\Admin\Bot\BotWaitingSellsController;
 use App\Http\Controllers\Admin\Bot\BotTestLabController;
 use App\Http\Controllers\Admin\Bot\BotWalletTransferController;
+use App\Http\Controllers\Site\EducationMenuController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -540,5 +541,15 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
             Route::post('/sync',         [BotTestLabController::class, 'sync'])->name('sync');
             Route::post('/reset',        [BotTestLabController::class, 'reset'])->name('reset');
         });
+    });
+
+    // *********SITE MENUS*********//
+    Route::prefix('site-menus')->name('site-menu.')->can('site-menu')->group(function () {
+        Route::get('/education', [EducationMenuController::class, 'edit'])->name('education.edit');
+        Route::patch('/education', [EducationMenuController::class, 'update'])->name('education.update');
+        Route::post('/education/items', [EducationMenuController::class, 'storeItem'])->name('education.items.store');
+        Route::post('/education/items/reorder', [EducationMenuController::class, 'reorder'])->name('education.items.reorder');
+        Route::patch('/education/items/{item}', [EducationMenuController::class, 'updateItem'])->name('education.items.update');
+        Route::delete('/education/items/{item}', [EducationMenuController::class, 'destroyItem'])->name('education.items.destroy');
     });
 });

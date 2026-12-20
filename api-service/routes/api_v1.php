@@ -19,6 +19,9 @@ use App\Http\Middleware\FinancialTradeBlockMiddleware;
 
 Route::get('/captcha', [\App\Http\Controllers\CaptchaController::class, '__invoke'])->withoutMiddleware(['auth:sanctum', 'verified']);
 
+Route::get('/education-menu', [\App\Http\Controllers\V1\Site\EducationMenuController::class, 'show'])
+    ->withoutMiddleware(['auth:sanctum', 'verified']);
+
 Route::prefix('/profile')->group(function () {
     Route::get('/show', [\App\Http\Controllers\V1\Profile\UserController::class, 'show'])->name('user.show');
     Route::patch('/change-password', [\App\Http\Controllers\V1\Profile\UserController::class, 'changePassword'])->name('user.change-password');

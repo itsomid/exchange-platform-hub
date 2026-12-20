@@ -55,6 +55,7 @@ class PermissionList
             ['stock', 'مدیریت معجزه قرن'],
             ['api-system', 'مدیریت سیستم API'],
             ['bot-management', 'مدیریت ربات معاملاتی'],
+            ['site-menu', 'مدیریت منوی سایت'],
 
             ['report', 'لیست گزارش ها'],
             ['admin-activity', 'مشاهده اکشن‌های ادمین‌ها'],

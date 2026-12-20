@@ -55,6 +55,10 @@ trait CreatesApplication
         }
 
         $config->set('cache.default', 'array');
+        $config->set('cache.stores.shared', [
+            'driver' => 'array',
+            'serialize' => false,
+        ]);
         $config->set('queue.default', 'sync');
         $config->set('session.driver', 'array');
         $config->set('mail.default', 'array');

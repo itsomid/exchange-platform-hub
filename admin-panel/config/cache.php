@@ -80,6 +80,14 @@ return [
             'lock_connection' => 'default',
         ],
 
+        // Shared with api-service. Prefix is fixed so APP_NAME cache namespaces stay separate.
+        'shared' => [
+            'driver' => 'redis',
+            'connection' => 'cache',
+            'lock_connection' => 'default',
+            'prefix' => 'shared_cache_',
+        ],
+
         'dynamodb' => [
             'driver' => 'dynamodb',
             'key' => env('AWS_ACCESS_KEY_ID'),

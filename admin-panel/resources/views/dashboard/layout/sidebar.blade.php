@@ -550,6 +550,18 @@
                 </li>
             @endcanany
 
+            @can('site-menu')
+                <li class="menu-header small text-uppercase">
+                    <span class="menu-header-text">سایت</span>
+                </li>
+                <li class="menu-item @if (request()->is('admin/site-menus*')) active @endif">
+                    <a href="{{ route('admin.site-menu.education.edit') }}" class="menu-link">
+                        <i class="menu-icon fa-light fa-graduation-cap fa-sm"></i>
+                        <div>منوی آموزش</div>
+                    </a>
+                </li>
+            @endcan
+
             @canany(['setting.int.index', 'setting.ext.index'])
                 <li class="menu-header small text-uppercase">
                     <span class="menu-header-text">مدیریت سیستم</span>
