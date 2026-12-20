@@ -19,7 +19,9 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    'allowed_origins' => env('APP_ENV') === 'production'
+        ? explode(',', env('FRONTEND_ORIGINS', 'https://ex.bitexroom.com'))
+        : ['*'],
 
     'allowed_origins_patterns' => [],
 

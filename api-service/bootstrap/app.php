@@ -48,11 +48,17 @@ return Application::configure(basePath: dirname(__DIR__))
         //        $middleware->redirectGuestsTo('/login');
         $middleware->append(\App\Http\Middleware\SetLocale::class)
             ->throttleWithRedis()
+            // Before the throttle: its key is the email, so rejected calls must not use up the user's attempts.
+            ->prependToPriorityList(
+                before: \Illuminate\Routing\Middleware\ThrottleRequests::class,
+                prepend: \App\Http\Middleware\EnsureFrontendOrigin::class,
+            )
             ->alias([
                 'check.user.status' => \App\Http\Middleware\CheckUserStatus::class,
                 'jwt.auth' => \App\Http\Middleware\JwtAuthMiddleware::class,
                 'verified' => \App\Http\Middleware\CustomEnsureEmailIsVerified::class,
                 'basic.auth' => \App\Http\Middleware\BasicAuthMiddleware::class,
+                'frontend.origin' => \App\Http\Middleware\EnsureFrontendOrigin::class,
                 'api.system.auth' => \App\Http\Middleware\ApiSystemAuthMiddleware::class,
                 'bot-test-auth' => \App\Http\Middleware\InternalBotTestAuth::class,
                 'bot-admin-auth' => \App\Http\Middleware\InternalBotAdminAuth::class,

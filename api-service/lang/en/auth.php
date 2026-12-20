@@ -27,6 +27,9 @@ return [
     'logout' => [
         'success' => 'You have been logged out.',
     ],
+    'login_code' => [
+        'invalid' => 'The login link is invalid or has expired.',
+    ],
     'session' => [
         'revoked' => 'The selected session has been revoked.',
         'others_revoked' => 'The other sessions have been revoked.',

@@ -14,6 +14,7 @@ use App\Models\ReferralCode;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
@@ -205,12 +206,19 @@ class UserController extends Controller
 
     public function loginAsUser(User $user)
     {
+        // Only a one-time code goes in the URL; the frontend swaps it for a token through api-service.
+        $code = Str::random(64);
 
-        $token = $user->generateAccessToken(14400, 'login_as_user');
+        DB::table('user_login_codes')->insert([
+            'code_hash' => hash('sha256', $code),
+            'user_id' => $user->id,
+            'admin_id' => Auth::guard('admin')->id(),
+            'expires_at' => now()->addMinute(),
+            'created_at' => now(),
+        ]);
 
-        return redirect(
-            sprintf(config('frontend.base_url'), $token)
-        );
+        // Servers may still have the old "?token=%s" suffix in FRONTEND_BASE_URL.
+        return redirect(Str::before(config('frontend.base_url'), '?') . '?login_code=' . $code);
     }
 
     public function suspendUser(User $user)

@@ -11,6 +11,7 @@ use App\Repositories\Interfaces\ExchangeRepositoryInterface;
 use App\Repositories\Interfaces\LockedBalanceRepositoryInterface;
 use App\Repositories\Interfaces\MarketRepositoryInterface;
 use App\Repositories\Interfaces\WalletRepositoryInterface;
+use App\Services\Socket\OriginGuardedPusherServer;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pulse\Facades\Pulse;
+use Laravel\Reverb\Protocols\Pusher\Server as PusherServer;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ExchangeRepositoryInterface::class, ExchangeRepository::class);
         $this->app->bind(WalletRepositoryInterface::class, WalletRepository::class);
         $this->app->bind(LockedBalanceRepositoryInterface::class, LockedBalanceRepository::class);
+        $this->app->bind(PusherServer::class, OriginGuardedPusherServer::class);
     }
 
     public function boot(): void
