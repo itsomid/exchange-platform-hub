@@ -284,6 +284,8 @@ class TransactionService
                 throw new \Exception('موجودی کافی نیست.');
             }
 
+            $balanceBefore = $wallet->balance;
+
             $type === TransactionTypeEnum::DEPOSIT->value
                 ? $wallet->increment('balance', $amount)
                 : $wallet->decrement('balance', $amount);
@@ -295,12 +297,12 @@ class TransactionService
                 'deposit_id'        => null,
                 'withdrawal_id'     => null,
                 'amount'            => $type === TransactionTypeEnum::DEPOSIT->value ? $amount : -$amount,
-                'balance'           => $wallet->fresh()->balance,
+                'balance'           => $balanceBefore,
                 'coin_price'        => $currency->exchangePrice,
                 'type'              => $type,
                 'subtype'           => TransactionSubTypeEnum::MANUAL_ADMIN,
                 'status'            => TransactionStatusEnum::SUCCESS,
-                'description'       => 'Direct wallet credit by admin #' . $adminId,
+                'description'       => "Direct wallet {$type} by admin #{$adminId}",
                 'admin_description' => $adminDescription,
             ]);
         });

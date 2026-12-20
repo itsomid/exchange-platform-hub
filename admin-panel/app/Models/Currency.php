@@ -104,6 +104,18 @@ class Currency extends Model
             : 1; // Default to 1 if no exchange rate is found
     }
 
+    /** False when exchangePrice would be the fallback (no market yet) or a market price that is still 0. */
+    public function hasPrice(): bool
+    {
+        return $this->symbol === 'USDT' || $this->baseMarket?->activeExchangePrice?->price > 0;
+    }
+
+    /** exchangePrice without the fallback: null when the currency has no price yet. */
+    public function realExchangePrice(): ?string
+    {
+        return $this->hasPrice() ? (string) $this->exchangePrice : null;
+    }
+
     public function NodeProviders(): HasMany
     {
         return $this->hasMany(NodeProvider::class, 'currency_id');

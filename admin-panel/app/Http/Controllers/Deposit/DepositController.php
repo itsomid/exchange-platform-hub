@@ -15,8 +15,11 @@ use App\Models\Transaction;
 use App\Models\Currency;
 use App\Models\CurrencyChain;
 use App\Events\DepositDetected;
+use App\Repositories\Interfaces\ExchangeRepositoryInterface;
+use App\Services\Exchanges\ExchangeData\ExchangeDataFactory;
 use App\Services\Wallet\WalletService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -128,6 +131,63 @@ class DepositController extends Controller
     }
 
     /**
+     * Price of the deposited coin on the active reference exchange when the deposit was recorded.
+     * Only shown to the admin; setPrice() stores it.
+     */
+    public function referencePrice(Deposit $deposit, ExchangeRepositoryInterface $exchangeRepository): JsonResponse
+    {
+        $exchange = $exchangeRepository->getActiveExchange();
+        if (! $exchange) {
+            return response()->json(['message' => 'صرافی مرجع فعالی وجود ندارد. قیمت را دستی وارد کنید.'], 422);
+        }
+
+        try {
+            $price = ExchangeDataFactory::make($exchange->slug)->fetchPriceAt($deposit->currency_symbol . 'USDT', $deposit->created_at);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => "قیمت {$deposit->currency_symbol} در زمان این واریز از {$exchange->name} دریافت نشد. قیمت را دستی وارد کنید."], 422);
+        }
+
+        return response()->json(['price' => $price, 'exchange' => $exchange->name]);
+    }
+
+    /**
+     * Set the price of a deposit whose currency had no market when it was recorded
+     */
+    public function setPrice(Request $request, Deposit $deposit): JsonResponse
+    {
+        $price = $request->validate([
+            'price' => ['required', 'numeric', 'decimal:0,18', 'gt:0', 'lt:1000000000'],
+        ], [
+            'price.required' => 'قیمت را وارد کنید.',
+            'price.numeric' => 'قیمت باید عدد باشد.',
+            'price.decimal' => 'قیمت حداکثر می‌تواند ۱۸ رقم اعشار داشته باشد.',
+            'price.gt' => 'قیمت باید بیشتر از صفر باشد.',
+            'price.lt' => 'قیمت وارد شده بیش از حد بزرگ است.',
+        ])['price'];
+
+        $saved = DB::transaction(function () use ($deposit, $price) {
+            $deposit = Deposit::query()->lockForUpdate()->findOrFail($deposit->id);
+            if (! $deposit->needsPrice()) {
+                return false;
+            }
+
+            $deposit->update([
+                'usdt_value' => bcmul($deposit->amount, $price, 8),
+                'description' => ($deposit->description ? $deposit->description . ' | ' : '') . "قیمت {$price} USDT توسط ادمین " . auth()->user()->fullname() . ' ثبت شد',
+            ]);
+            Transaction::query()->where('deposit_id', $deposit->id)->whereNull('coin_price')->update(['coin_price' => $price]);
+
+            return true;
+        });
+
+        return $saved
+            ? response()->json(['message' => 'قیمت با موفقیت ثبت شد.'])
+            : response()->json(['message' => 'قیمت این واریز قبلاً ثبت شده است.'], 422);
+    }
+
+    /**
      * Approve a too_small deposit and add it to user's balance
      */
     public function approve(Deposit $deposit)
@@ -177,7 +237,9 @@ class DepositController extends Controller
                 'deposit_id' => $deposit->id,
                 'amount' => $deposit->amount,
                 'balance' => $balanceBeforeIncrease,
-                'coin_price' => $deposit->currency?->exchangePrice,
+                'coin_price' => $deposit->currency?->realExchangePrice()
+                    // No market, but an admin may have set this deposit's price already.
+                    ?? ($deposit->usdt_value > 0 ? bcdiv($deposit->usdt_value, $deposit->amount, 18) : null),
                 'type' => TransactionTypeEnum::DEPOSIT,
                 'subtype' => TransactionSubTypeEnum::USER_INITIATED,
                 'status' => TransactionStatusEnum::SUCCESS,

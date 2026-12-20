@@ -98,7 +98,8 @@ class CheckWalletService
                     }
 
                     $currency = Currency::whereSymbol($transaction->getCryptocurrency())->first();
-                    $usdtValue = Math::mul($currency->exchangePrice, $transaction->getAmount());
+                    $coinPrice = $currency->realExchangePrice();
+                    $usdtValue = $coinPrice === null ? null : Math::mul($coinPrice, $transaction->getAmount()); // null: an admin sets the price
 
                     $deposit = $this->depositRepository->create(
                         resolve(CreateDepositRequestDTO::class)
@@ -121,7 +122,7 @@ class CheckWalletService
                                 ->setWalletId($wallet->id)
                                 ->setBalance($wallet->balance)
                                 ->setAmount($transaction->getAmount())
-                                ->setCoinPrice($currency->exchangePrice)
+                                ->setCoinPrice($coinPrice)
                                 ->setExchangeId(null)
                                 ->setType(TransactionTypeEnum::DEPOSIT)
                                 ->setSubtype(TransactionSubTypeEnum::USER_INITIATED)

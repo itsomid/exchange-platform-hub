@@ -89,7 +89,8 @@ class CheckWalletService
                     }
 
                     $currency = Currency::whereSymbol($transaction->getCryptocurrency())->first();
-                    $usdtValue = Math::mul($currency->exchangePrice, $transaction->getAmount());
+                    $coinPrice = $currency->realExchangePrice();
+                    $usdtValue = $coinPrice === null ? null : Math::mul($coinPrice, $transaction->getAmount()); // null: an admin sets the price
 
                     $deposit = Deposit::create([
                         'user_id' => $requestDTO->getUserId(),
@@ -111,7 +112,7 @@ class CheckWalletService
                             'wallet_id' => $wallet->id,
                             'amount' => $transaction->getAmount(),
                             'balance' => $wallet->balance,
-                            'coin_price' => $currency->exchangePrice,
+                            'coin_price' => $coinPrice,
                             'type' => TransactionTypeEnum::DEPOSIT,
                             'subtype' => TransactionSubTypeEnum::USER_INITIATED,
                             'status' => TransactionStatusEnum::SUCCESS,
@@ -203,7 +204,8 @@ class CheckWalletService
                 }
 
                 $currency = Currency::whereSymbol($transaction->getCryptocurrency())->first();
-                $usdtValue = Math::mul($currency->exchangePrice, $transaction->getAmount());
+                $coinPrice = $currency->realExchangePrice();
+                $usdtValue = $coinPrice === null ? null : Math::mul($coinPrice, $transaction->getAmount()); // null: an admin sets the price
 
                 $deposit = Deposit::create([
                     'user_id' => $userId,
@@ -225,7 +227,7 @@ class CheckWalletService
                         'wallet_id' => $wallet->id,
                         'amount' => $transaction->getAmount(),
                         'balance' => $wallet->balance,
-                        'coin_price' => $currency->exchangePrice,
+                        'coin_price' => $coinPrice,
                         'type' => TransactionTypeEnum::DEPOSIT,
                         'subtype' => TransactionSubTypeEnum::USER_INITIATED,
                         'status' => TransactionStatusEnum::SUCCESS,

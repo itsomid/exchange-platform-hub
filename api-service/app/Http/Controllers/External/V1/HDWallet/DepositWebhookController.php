@@ -149,7 +149,8 @@ class DepositWebhookController extends Controller
             }
 
             $currency = Currency::whereSymbol($currencySymbol)->first();
-            $usdtValue = Math::mul($currency->exchangePrice ?? 0, $data['amount']);
+            $coinPrice = $currency?->realExchangePrice();
+            $usdtValue = $coinPrice === null ? null : Math::mul($coinPrice, $data['amount']); // null: an admin sets the price
 
             $deposit = $this->depositRepository->create(
                 resolve(CreateDepositRequestDTO::class)
@@ -176,7 +177,7 @@ class DepositWebhookController extends Controller
                         ->setWalletId($wallet->id)
                         ->setBalance($wallet->balance)
                         ->setAmount($data['amount'])
-                        ->setCoinPrice($currency->exchangePrice ?? 0)
+                        ->setCoinPrice($coinPrice)
                         ->setExchangeId(null)
                         ->setType(TransactionTypeEnum::DEPOSIT)
                         ->setSubtype(TransactionSubTypeEnum::USER_INITIATED)

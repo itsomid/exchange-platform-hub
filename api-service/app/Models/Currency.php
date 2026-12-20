@@ -32,6 +32,14 @@ class Currency extends Model
             : 1; // Default to 1 if no exchange rate is found
     }
 
+    /** exchangePrice without the fallback: null when the currency has no price yet. */
+    public function realExchangePrice(): ?string
+    {
+        return $this->symbol === 'USDT' || $this->baseMarket?->exchangePrice?->price > 0
+            ? (string) $this->exchangePrice
+            : null;
+    }
+
     public function chains(): HasMany
     {
         return $this->hasMany(CurrencyChain::class);

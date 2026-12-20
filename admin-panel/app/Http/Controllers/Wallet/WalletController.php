@@ -49,6 +49,11 @@ class WalletController extends Controller
         return view('dashboard.wallet.decrease-credit', $data);
     }
 
+    private function missingPriceMessage(string $action, Currency $currency): string
+    {
+        return "{$action} انجام نشد: برای ارز {$currency->symbol} قیمتی ثبت نشده است. ابتدا بازار {$currency->symbol}/USDT را بسازید و پس از ثبت قیمت دوباره تلاش کنید.";
+    }
+
     private function getCreditFormData(Request $request)
     {
         $currencies = Currency::all();
@@ -85,6 +90,10 @@ class WalletController extends Controller
 
             if (!$currency) {
                 return redirect()->back()->withErrors(['currency_id' => 'ارز انتخاب شده معتبر نیست.']);
+            }
+
+            if (!$currency->hasPrice()) {
+                return redirect()->back()->withInput()->withErrors(['currency_id' => $this->missingPriceMessage('شارژ', $currency)]);
             }
 
             $validChains = $currency->chains()->pluck('chain')->map(fn($chain) => $chain->value)->toArray();
@@ -155,6 +164,10 @@ class WalletController extends Controller
 
             if (!$currency) {
                 return redirect()->back()->withErrors(['currency_id' => 'ارز انتخاب شده معتبر نیست.']);
+            }
+
+            if (!$currency->hasPrice()) {
+                return redirect()->back()->withInput()->withErrors(['currency_id' => $this->missingPriceMessage('برداشت', $currency)]);
             }
 
             $validChains = $currency->chains()->pluck('chain')->map(fn($chain) => $chain->value)->toArray();

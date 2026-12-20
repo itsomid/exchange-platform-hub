@@ -107,7 +107,7 @@ class CreateTransactionRequestDTO
         return $this->exchangeId;
     }
 
-    public function setCoinPrice(string $coinPrice)
+    public function setCoinPrice(?string $coinPrice)
     {
         $this->coinPrice = $coinPrice;
         return $this;

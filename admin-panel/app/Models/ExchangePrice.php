@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Price;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -10,6 +11,14 @@ use Illuminate\Database\Eloquent\Model;
 class ExchangePrice extends Model
 {
     protected $fillable = ['market_id', 'exchange_id', 'price', 'open_price', 'exchange_profit_sell', 'exchange_profit_buy'];
+
+    protected function casts(): array
+    {
+        return [
+            'price' => Price::class,
+            'open_price' => Price::class,
+        ];
+    }
 
     public function exchange()
     {

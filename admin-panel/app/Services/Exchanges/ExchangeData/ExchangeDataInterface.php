@@ -6,6 +6,9 @@ interface ExchangeDataInterface
 {
     public function fetchHistory(string $market, string $period, int $limit): array;
 
+    /** Closing price of the 1-minute candle that contains $at. */
+    public function fetchPriceAt(string $market, \DateTimeInterface $at): string;
+
     public function fetchWithdrawalFee(string $currency): array;
 
     /**

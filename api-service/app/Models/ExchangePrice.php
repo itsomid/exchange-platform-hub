@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Price;
 use App\Helpers\Math;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ExchangePrice extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'price' => Price::class,
+            'open_price' => Price::class,
+        ];
+    }
+
     public function market(): BelongsTo
     {
         return $this->belongsTo(Market::class);

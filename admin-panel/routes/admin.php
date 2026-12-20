@@ -306,6 +306,8 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
         Route::get('/', [DepositController::class, 'index'])->name('deposit.index')->can('deposit');
         Route::post('/excel-export', [DepositController::class, 'excelExport'])->name('deposit.excel-export')->can('deposit');
         Route::post('/{deposit}/approve', [DepositController::class, 'approve'])->name('deposit.approve')->can('deposit');
+        Route::get('/{deposit}/reference-price', [DepositController::class, 'referencePrice'])->name('deposit.reference-price')->can('deposit');
+        Route::post('/{deposit}/price', [DepositController::class, 'setPrice'])->name('deposit.set-price')->can('deposit');
     });
 
     Route::prefix('withdrawal')->group(function () {

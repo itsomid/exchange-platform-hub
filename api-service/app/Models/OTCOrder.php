@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Price;
 use App\Enums\OTCOrderStatusEnum;
 use App\Enums\OTCOrderTypeEnum;
 use App\Enums\RefExchangeSellStatusEnum;
@@ -41,6 +42,7 @@ class OTCOrder extends Model
     protected function casts(): array
     {
         return [
+            'price' => Price::class,
             'type' => OTCOrderTypeEnum::class,
             'status' => OTCOrderStatusEnum::class,
             'ref_exchange_sell_status' => RefExchangeSellStatusEnum::class,

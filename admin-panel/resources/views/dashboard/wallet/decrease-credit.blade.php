@@ -68,6 +68,13 @@
                         </div>
                     </div>
                     @endif
+                    @if($selectedCurrency && ! $selectedCurrency->hasPrice())
+                    <div class="col-12 mb-4">
+                        <div class="alert alert-danger mb-0 py-2">
+                            <small><span class="fa-solid fa-triangle-exclamation me-1"></span>برای ارز {{ $selectedCurrency->symbol }} قیمتی ثبت نشده است و برداشت آن ممکن نیست. ابتدا بازار {{ $selectedCurrency->symbol }}/USDT را بسازید.</small>
+                        </div>
+                    </div>
+                    @endif
                     <div class="w-100"></div>
                     <div class="col-md-4 mb-3">
                         <label for="numeral-mask" class="form-label ">میزان اعتبار مورد نظر:</label>
@@ -98,7 +105,7 @@
 
                     <div class="row align-items-center g-2 mt-2">
                         <div class="col text-center">
-                            <button type="submit" id="submitButton" class="btn btn-primary text-white ">
+                            <button type="submit" id="submitButton" class="btn btn-primary text-white " @disabled($selectedCurrency && ! $selectedCurrency->hasPrice())>
                                 <span class="fa-regular fa-dollar-square me-2"></span>
                                 ثبت برداشت
                             </button>

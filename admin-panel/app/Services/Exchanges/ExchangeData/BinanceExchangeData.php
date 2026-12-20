@@ -52,6 +52,29 @@ class BinanceExchangeData implements ExchangeDataInterface
         ], $data);
     }
 
+    public function fetchPriceAt(string $market, \DateTimeInterface $at): string
+    {
+        $minute = intdiv($at->getTimestamp(), 60) * 60 * 1000;
+        $response = $this->binance()->get('/api/v3/klines', [
+            'symbol' => $market,
+            'interval' => '1m',
+            'startTime' => $minute,
+            'limit' => 1,
+        ]);
+
+        if ($response->failed()) {
+            throw $this->failure($response, "price of {$market}");
+        }
+
+        // With no candle at that minute Binance returns the next one it has, however late.
+        $candle = $response->json(0);
+        if (!$candle || (int) $candle[0] !== $minute) {
+            throw new Exception("Binance has no {$market} candle at {$at->format('Y-m-d H:i')}");
+        }
+
+        return $candle[4];
+    }
+
     public function fetchWithdrawalFee(string $currency): array
     {
         $response = BinanceRequest::sendRequest('GET', '/sapi/v1/capital/config/getall', [

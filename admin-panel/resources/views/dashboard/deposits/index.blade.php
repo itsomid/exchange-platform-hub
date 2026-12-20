@@ -1,5 +1,14 @@
 @extends('dashboard.layout.master')
 @section('title', 'مدیریت واریزی ها')
+@section('vendor-style')
+    <style>
+        .deposit-price-btn { animation: depositPriceBlink 1.1s ease-in-out infinite; }
+        .deposit-price-btn:hover, .deposit-price-btn:focus { animation: none; }
+        @keyframes depositPriceBlink {
+            50% { opacity: .35; box-shadow: 0 0 0 .3rem rgba(234, 84, 85, .3); }
+        }
+    </style>
+@endsection
 @section('content')
     <div class="row g-4 mb-4">
         <div class="col-sm-12 col-xl-3">
@@ -600,6 +609,17 @@
                                             :transactions="$deposit->transactions" route-name="admin.transaction.index"
                                             route-param="deposit_id" :route-param-value="$deposit->id" />
                                     @endif
+                                    @if ($deposit->needsPrice())
+                                        <button type="button" class="btn btn-sm btn-danger deposit-price-btn"
+                                            data-bs-toggle="modal" data-bs-target="#depositPriceModal"
+                                            data-id="{{ $deposit->id }}" data-symbol="{{ $deposit->currency_symbol }}"
+                                            data-amount="{{ $deposit->amount }}"
+                                            data-date="{{ \App\Helpers\DateFormatter::convertToPersianDate($deposit->created_at, 'H:i:s %Y/%m/%d') }}"
+                                            data-price-url="{{ route('admin.deposit.reference-price', $deposit->id) }}"
+                                            data-save-url="{{ route('admin.deposit.set-price', $deposit->id) }}">
+                                            <i class="fa-solid fa-triangle-exclamation me-1"></i> ثبت قیمت
+                                        </button>
+                                    @endif
                                     @if ($deposit->status === \App\Enums\DepositStatusEnum::TOO_SMALL)
                                         <form action="{{ route('admin.deposit.approve', $deposit->id) }}" method="POST"
                                             onsubmit="return confirm('آیا از تایید این واریزی و افزودن به حساب کاربر اطمینان دارید؟');">
@@ -623,6 +643,40 @@
             <div class="col-md-12">
                 {{ $deposits->appends(request()->all())->links() }}
             </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="depositPriceModal" tabindex="-1" aria-labelledby="depositPriceModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="depositPriceForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="depositPriceModalLabel">ثبت قیمت واریز <span class="font-number" data-field="id"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        ارز <strong data-field="symbol"></strong> هنگام ثبت این واریز بازار نداشته و قیمت آن نامشخص است.
+                        قیمت هر واحد را به تتر وارد کنید یا قیمت زمان واریز را از صرافی مرجع بگیرید.
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>مقدار واریز:</span><span class="font-number" dir="ltr" data-field="amount"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-4">
+                        <span>تاریخ واریز:</span><span class="font-number" dir="ltr" data-field="date"></span>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary w-100 mb-3" id="depositPriceFetch">
+                        <i class="fa-solid fa-cloud-arrow-down me-1"></i> دریافت قیمت زمان واریز از صرافی مرجع
+                    </button>
+                    <div class="alert d-none" id="depositPriceResult" role="status"></div>
+                    <label class="form-label" for="depositPriceInput">قیمت هر واحد (USDT):</label>
+                    <input type="number" class="form-control" id="depositPriceInput" dir="ltr" min="0" step="any" required>
+                    <div class="mt-2">ارزش واریز: <span class="font-number" dir="ltr" id="depositPriceTotal">—</span></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-success" id="depositPriceSave">تایید و ثبت قیمت</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -661,6 +715,82 @@
             // Move modals to body to avoid layout issues inside table
             $('.table-responsive .modal').each(function() {
                 $(this).appendTo('body');
+            });
+
+            // Price of a deposit whose coin had no market
+            const priceModal = document.getElementById('depositPriceModal');
+            const priceInput = document.getElementById('depositPriceInput');
+            const priceResult = document.getElementById('depositPriceResult');
+            const priceTotal = document.getElementById('depositPriceTotal');
+            const fetchButton = document.getElementById('depositPriceFetch');
+            const saveButton = document.getElementById('depositPriceSave');
+            let current = null;
+
+            const requestJson = async (url, options = {}) => {
+                const response = await fetch(url, {
+                    ...options,
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    },
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(data.message || 'خطا در ارتباط با سرور');
+                }
+                return data;
+            };
+            const showTotal = () => {
+                const total = Number(priceInput.value) * Number(current.amount);
+                priceTotal.textContent = total > 0 ? total.toLocaleString('en-US', { maximumFractionDigits: 8 }) + ' USDT' : '—';
+            };
+            const showResult = (text, ok) => {
+                priceResult.textContent = text;
+                priceResult.className = 'alert ' + (ok ? 'alert-success' : 'alert-danger');
+            };
+
+            priceModal.addEventListener('show.bs.modal', (event) => {
+                current = { ...event.relatedTarget.dataset };
+                priceModal.querySelector('[data-field="id"]').textContent = '#' + current.id;
+                priceModal.querySelector('[data-field="symbol"]').textContent = current.symbol;
+                priceModal.querySelector('[data-field="amount"]').textContent = Number(current.amount).toLocaleString('en-US', { maximumFractionDigits: 8 }) + ' ' + current.symbol;
+                priceModal.querySelector('[data-field="date"]').textContent = current.date;
+                priceInput.value = '';
+                priceResult.className = 'alert d-none';
+                fetchButton.disabled = saveButton.disabled = false;
+                showTotal();
+            });
+            priceInput.addEventListener('input', showTotal);
+
+            // Only shows the price; nothing is stored until the admin confirms.
+            fetchButton.addEventListener('click', async () => {
+                const deposit = current;
+                fetchButton.disabled = true;
+                try {
+                    const data = await requestJson(deposit.priceUrl);
+                    if (deposit !== current) return; // the modal was opened for another deposit meanwhile
+                    priceInput.value = data.price.includes('.') ? data.price.replace(/\.?0+$/, '') : data.price;
+                    showTotal();
+                    showResult(`قیمت ${deposit.symbol} در زمان واریز در ${data.exchange}: ${priceInput.value} USDT — برای ثبت، تایید کنید.`, true);
+                } catch (error) {
+                    if (deposit === current) showResult(error.message, false);
+                } finally {
+                    if (deposit === current) fetchButton.disabled = false;
+                }
+            });
+
+            document.getElementById('depositPriceForm').addEventListener('submit', async (event) => {
+                event.preventDefault();
+                saveButton.disabled = true;
+                try {
+                    const data = await requestJson(current.saveUrl, { method: 'POST', body: JSON.stringify({ price: priceInput.value }) });
+                    Toastify({ text: data.message, duration: 3000, gravity: 'top', position: 'right', style: { background: '#28C76F' } }).showToast();
+                    setTimeout(() => window.location.reload(), 1000);
+                } catch (error) {
+                    Toastify({ text: error.message, duration: 5000, gravity: 'top', position: 'right', style: { background: '#EA5455' } }).showToast();
+                    saveButton.disabled = false;
+                }
             });
         });
     </script>

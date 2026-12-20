@@ -30,6 +30,13 @@ class Deposit extends Model
         return $query->where('status', '!=', DepositStatusEnum::CANCELLED->value);
     }
 
+    /** The currency had no price when the deposit was recorded; an admin has to set it. */
+    public function needsPrice(): bool
+    {
+        return $this->usdt_value === null
+            && in_array($this->status, [DepositStatusEnum::CONFIRMED, DepositStatusEnum::TOO_SMALL], true);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

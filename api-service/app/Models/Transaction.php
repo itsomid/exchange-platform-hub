@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Price;
 use App\Enums\TransactionStatusEnum;
 use App\Enums\TransactionSubTypeEnum;
 use App\Enums\TransactionTypeEnum;
@@ -49,6 +50,7 @@ class Transaction extends Model
     protected function casts(): array
     {
         return [
+            'coin_price' => Price::class,
             'type' => TransactionTypeEnum::class,
             'subtype' => TransactionSubTypeEnum::class,
             'status' => TransactionStatusEnum::class,

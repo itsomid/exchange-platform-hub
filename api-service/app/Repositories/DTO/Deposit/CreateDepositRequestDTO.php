@@ -25,7 +25,7 @@ class CreateDepositRequestDTO
 
     private DepositStatusEnum $status;
 
-    private string $usdtValue;
+    private ?string $usdtValue = null;
 
     public function setUserId(int $userId): self
     {
@@ -135,14 +135,14 @@ class CreateDepositRequestDTO
         return $this->confirmedAt;
     }
 
-    public function setUsdtValue(string $usdtValue): CreateDepositRequestDTO
+    public function setUsdtValue(?string $usdtValue): CreateDepositRequestDTO
     {
         $this->usdtValue = $usdtValue;
 
         return $this;
     }
 
-    public function getUsdtValue(): string
+    public function getUsdtValue(): ?string
     {
         return $this->usdtValue;
     }

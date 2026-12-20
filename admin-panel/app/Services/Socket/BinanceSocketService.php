@@ -5,6 +5,7 @@ namespace App\Services\Socket;
 use App\Events\MarketPriceUpdated;
 use App\Events\MarketUpdated;
 use App\Models\Exchange;
+use App\Casts\Price;
 use App\Models\ExchangePrice;
 use App\Models\Market;
 use Exception;
@@ -368,11 +369,11 @@ class BinanceSocketService
 
     private function calculatePrices(?string $lastPrice, ?string $openPrice, float $profitSell, float $profitBuy): array
     {
-        $sellPrice = bcmul($lastPrice ?? '0', ($profitSell / 100) + 1, 8);
-        $buyPrice = bcmul($lastPrice ?? '0', ($profitBuy / 100) + 1, 8);
+        $sellPrice = Price::trim(bcmul($lastPrice ?? '0', ($profitSell / 100) + 1, 18));
+        $buyPrice = Price::trim(bcmul($lastPrice ?? '0', ($profitBuy / 100) + 1, 18));
 
-        $sellOpenPrice = bcmul($openPrice ?? '0', ($profitSell / 100) + 1, 8);
-        $buyOpenPrice = bcmul($openPrice ?? '0', ($profitBuy / 100) + 1, 8);
+        $sellOpenPrice = Price::trim(bcmul($openPrice ?? '0', ($profitSell / 100) + 1, 18));
+        $buyOpenPrice = Price::trim(bcmul($openPrice ?? '0', ($profitBuy / 100) + 1, 18));
 
         return [
             'sell_price' => $sellPrice,

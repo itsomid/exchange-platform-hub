@@ -57,6 +57,8 @@ class TransactionController
         $query = Transaction::query()
             ->with('user', 'wallet', 'stockContract.stock')
             ->whereNull('journal_entry_number')
+            // Deposits still waiting for an admin to set their price.
+            ->whereDoesntHave('deposit', fn ($q) => $q->whereNull('usdt_value'))
             ->when($request->filled('from_id'), fn ($q) => $q->where('id', '>=', $request->integer('from_id')))
             ->when($request->filled('to_id'), fn ($q) => $q->where('id', '<=', $request->integer('to_id')))
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->input('type')))
