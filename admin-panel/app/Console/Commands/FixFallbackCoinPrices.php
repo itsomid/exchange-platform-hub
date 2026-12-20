@@ -126,7 +126,9 @@ class FixFallbackCoinPrices extends Command
             }
             $recorded = $tx->coin_price;
             if (Math::comp($recorded, '1') !== 0 && Math::comp($recorded, '0') !== 0) {
-                throw new \RuntimeException("Transaction #{$id} has an unexpected coin_price: {$tx->coin_price}");
+                // Someone already set a real price: keep it.
+                $this->warn("Skipped transaction #{$id} ({$coin}): it already has a price, ".rtrim(rtrim($recorded, '0'), '.')." (this command would set {$price}).");
+                continue;
             }
             if ($tx->journal_entry_number !== null) {
                 throw new \RuntimeException("Transaction #{$id} is already in accounting and needs a reversal entry, not an edit");
