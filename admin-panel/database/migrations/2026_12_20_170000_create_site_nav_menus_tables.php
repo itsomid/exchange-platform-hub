@@ -75,7 +75,7 @@ return new class extends Migration
         if (! $permissionId) {
             $permissionId = DB::table('permissions')->insertGetId([
                 'name' => 'site-menu',
-                'persian_name' => 'مدیریت منوی سایت',
+                'persian_name' => 'مدیریت منوی لندینگ',
                 'guard_name' => 'admin',
                 'created_at' => now(),
                 'updated_at' => now(),

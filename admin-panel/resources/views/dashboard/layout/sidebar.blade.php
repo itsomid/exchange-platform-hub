@@ -557,7 +557,7 @@
                 <li class="menu-item @if (request()->is('admin/site-menus*')) active @endif">
                     <a href="{{ route('admin.site-menu.education.edit') }}" class="menu-link">
                         <i class="menu-icon fa-light fa-graduation-cap fa-sm"></i>
-                        <div>منوی آموزش</div>
+                        <div>مدیریت منوی لندینگ</div>
                     </a>
                 </li>
             @endcan
