@@ -322,12 +322,8 @@
                                 $refFilledValue = $refTx?->response_data['filled_value'] ?? null;
                                 $refCompletedAt = $refTx?->completedAt();
                                 $refAdminName = trim((string) ($refTx?->admin?->fullname() ?? ''));
-                                $refCompletedLate = $refCompletedAt
-                                    && $spotTrade->created_at
-                                    && ($refCompletedAt->getTimestamp() - $spotTrade->created_at->getTimestamp()) > 180;
                                 $refWasManual = $refAdminName !== ''
-                                    || in_array((int) $spotTrade->id, $manualRefTradeIds ?? [], true)
-                                    || $refCompletedLate;
+                                    || in_array((int) $spotTrade->id, $manualRefTradeIds ?? [], true);
                             @endphp
                             <tr class="table-striped">
                                 <td>{{ $spotTrade->id }}</td>
@@ -636,7 +632,8 @@
                                                                                 <span class="badge bg-label-warning">دستی</span>
                                                                                 <span class="text-muted">نام ادمین ثبت نشده</span>
                                                                             @else
-                                                                                <span class="badge bg-label-secondary">خودکار</span>
+                                                                                <span class="badge bg-label-success">خودکار</span>
+                                                                                <span class="text-muted">تکمیل خودکار در {{ $refExchangeName ?: 'صرافی مرجع' }}</span>
                                                                             @endif
                                                                         </div>
                                                                     </div>

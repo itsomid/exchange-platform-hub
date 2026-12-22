@@ -3,7 +3,6 @@
 namespace App\Services\Spot;
 
 use App\Enums\RefExchangeSellStatusEnum;
-use App\Enums\SpotOrderRoleEnum;
 use App\Enums\SpotOrderSideEnum;
 use App\Enums\SpotOrderStatusEnum;
 use App\Enums\SpotOrderTypeEnum;
@@ -299,8 +298,12 @@ readonly class OrderMatchingEngine
         $oppositeOrder->update(['filled_quantity' => Math::add($oppositeOrder->filled_quantity, $tradeQuantity)]);
 
         // **Detect Maker & Taker**
-        $takerOrder = $order; // Incoming order is the taker
-        $makerOrder = $oppositeOrder; // Existing order in the book is the maker
+        // The order that was in the book first is the maker. $order is usually the incoming
+        // one, but the spot bot re-matches resting user orders against its newer orders.
+        $orderWasResting = $order->type === SpotOrderTypeEnum::LIMIT
+            && $order->created_at->lt($oppositeOrder->created_at);
+        $takerOrder = $orderWasResting ? $oppositeOrder : $order;
+        $makerOrder = $orderWasResting ? $order : $oppositeOrder;
 
         $spotTrade = SpotTrade::query()
             ->create([
@@ -489,8 +492,8 @@ readonly class OrderMatchingEngine
                 ->setWalletId($payWallet->id)
         );
 
-        // Determine which commission applies based on role
-        if ($spotOrder->role === SpotOrderRoleEnum::MAKER) {
+        // Determine which commission applies based on the order's role in this trade
+        if ($spotTrade->maker_order_id === $spotOrder->id) {
             $commissionAmount = $makerCommissionAmount;
         } else {
             $commissionAmount = $takerCommissionAmount;
