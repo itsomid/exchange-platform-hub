@@ -30,6 +30,11 @@ use Illuminate\Support\Facades\Log;
  *     amount in ONE order, and settle every tier at that fill price.
  * With neither, the exchange is not contacted and tiers settle at the live price.
  *
+ * The admin also chooses who gets the market P/L of the unwound tiers:
+ *   - pay_profit: pay a tier's profit (minus performance fee) to the user;
+ *   - deduct_loss: take a tier's loss out of the user's refund. Off, the
+ *     exchange absorbs the loss and the full principal goes back.
+ *
  * The run is queued (CancelCurrencyPositionsJob); start() only validates,
  * disables the coin's signal and records the request.
  */
@@ -57,6 +62,7 @@ class BotCurrencyCancelService
         $users           = [];
         $totals          = $this->emptyTotals();
         $profitTiers     = 0;
+        $lossTiers       = 0;
         $exchangeNames   = $this->exchangeNames();
         $exchangeBuckets = [];
 
@@ -85,6 +91,8 @@ class BotCurrencyCancelService
             $this->accumulate($totals, $amount, $b);
             if (bccomp($b['gross_pnl'], '0', self::SCALE) > 0) {
                 $profitTiers++;
+            } elseif (bccomp($b['loss'], '0', self::SCALE) > 0) {
+                $lossTiers++;
             }
 
             $bucketKey = $slug ?? '_unknown';
@@ -141,6 +149,7 @@ class BotCurrencyCancelService
                 'orders'       => $sells->pluck('botBuyExecution.bot_order_id')->unique()->count(),
                 'sell_orders'  => $sells->count(),
                 'profit_tiers' => $profitTiers,
+                'loss_tiers'   => $lossTiers,
             ],
             'users' => $users,
             'reference_exchanges' => $referenceExchanges,
@@ -162,12 +171,13 @@ class BotCurrencyCancelService
         ?int $adminId,
         ?string $adminLabel,
         bool $payProfit = true,
+        bool $deductLoss = false,
     ): BotCurrencyCancellation {
         if ($sellOnExchange && ! $cancelOnExchange) {
             throw new \DomainException('فروش ارز در صرافی مرجع فقط بعد از لغو پله‌های فروش در صرافی مرجع ممکن است.');
         }
 
-        $cancellation = DB::transaction(function () use ($currency, $cancelOnExchange, $sellOnExchange, $reason, $adminId, $adminLabel, $payProfit) {
+        $cancellation = DB::transaction(function () use ($currency, $cancelOnExchange, $sellOnExchange, $reason, $adminId, $adminLabel, $payProfit, $deductLoss) {
             Currency::whereKey($currency->id)->lockForUpdate()->first();
 
             if ($running = $this->runningCancellation($currency->id)) {
@@ -200,6 +210,7 @@ class BotCurrencyCancelService
                 'cancel_on_exchange' => $cancelOnExchange,
                 'sell_on_exchange'   => $sellOnExchange,
                 'pay_profit'         => $payProfit,
+                'deduct_loss'        => $deductLoss,
                 'reason'             => $reason,
                 'status'             => BotCurrencyCancellation::STATUS_PENDING,
             ]);
@@ -211,6 +222,7 @@ class BotCurrencyCancelService
             'cancel_on_exchange' => $cancelOnExchange,
             'sell_on_exchange'   => $sellOnExchange,
             'pay_profit'         => $payProfit,
+            'deduct_loss'        => $deductLoss,
             'admin_id'           => $adminId,
         ]);
 
@@ -258,8 +270,10 @@ class BotCurrencyCancelService
 
         // Without a market sell the live price is the settlement price; refuse
         // to run (before touching the exchange) rather than settle at zero.
+        // It is also the fallback when that market sell fails, where a zero
+        // price would charge users who bear the loss their whole principal.
         $livePrice = $this->livePrice($currency);
-        if (! $cancellation->sell_on_exchange && bccomp($livePrice, '0', self::SCALE) <= 0) {
+        if ((! $cancellation->sell_on_exchange || $cancellation->deduct_loss) && bccomp($livePrice, '0', self::SCALE) <= 0) {
             throw new \RuntimeException("قیمت لحظه‌ای {$symbol} در دسترس نیست؛ لغو انجام نشد.");
         }
 
@@ -267,12 +281,13 @@ class BotCurrencyCancelService
 
         // 1) Cancel the limit sells on the reference exchange.
         $toSettle     = [];
+        $partialFills = [];
         $sellableCoin = '0';
         foreach ($sells as $sell) {
             $amount = $this->num($sell->amount_to_sell);
 
             if ($cancellation->cancel_on_exchange && $sell->exchange_order_id) {
-                ['skip' => $skip, 'filled' => $filled] = $this->cancelOnExchange($sell, $market);
+                ['skip' => $skip, 'filled' => $filled, 'fill_price' => $fillPrice] = $this->cancelOnExchange($sell, $market);
                 if ($skip !== null) {
                     $details['skipped'][] = ['sell_order_id' => $sell->id, 'reason' => $skip];
                     continue;
@@ -281,6 +296,7 @@ class BotCurrencyCancelService
                 // already sold, so only the remainder is market-sold below.
                 if (bccomp($filled, '0', self::SCALE) > 0) {
                     $amount = bcsub($amount, $filled, self::SCALE);
+                    $partialFills[$sell->id] = ['amount' => $filled, 'price' => $fillPrice];
                     $details['partial_fills'][] = ['sell_order_id' => $sell->id, 'filled' => $filled];
                 }
             }
@@ -341,8 +357,19 @@ class BotCurrencyCancelService
         $executions = [];
         $settled    = 0;
         foreach ($toSettle as $sell) {
+            $tierPrice = $cancellation->deduct_loss && isset($partialFills[$sell->id])
+                ? $this->priceWithPartialFill($sell, $price, $partialFills[$sell->id])
+                : $price;
+
             try {
-                $b = $this->settlement->settleCurrencyCancel($sell, $price, $perfPct, $cancellation->id, $cancellation->pay_profit);
+                $b = $this->settlement->settleCurrencyCancel(
+                    $sell,
+                    $tierPrice,
+                    $perfPct,
+                    $cancellation->id,
+                    $cancellation->pay_profit,
+                    $cancellation->deduct_loss,
+                );
             } catch (\Throwable $e) {
                 $details['errors'][] = ['sell_order_id' => $sell->id, 'error' => $e->getMessage()];
                 Log::channel('smart-bot')->error('bot.currency_cancel.settle_failed', [
@@ -397,6 +424,8 @@ class BotCurrencyCancelService
             'price'           => $price,
             'price_source'    => $priceSource,
             'total_refund'    => $totals['refund'],
+            'total_loss'      => $totals['loss'],
+            'deduct_loss'     => $cancellation->deduct_loss,
             'skipped'         => count($details['skipped']),
             'errors'          => count($details['errors']),
         ]);
@@ -406,9 +435,9 @@ class BotCurrencyCancelService
      * Cancel one tier's limit sell. `skip` is set when the tier must be left
      * OPEN (already filled on the exchange, or the cancel failed and the order
      * may still be live) so the regular sync settles it instead. `filled` is
-     * the coin a partial fill already sold before the cancel.
+     * the coin a partial fill already sold before the cancel, at `fill_price`.
      *
-     * @return array{skip:?string, filled:string}
+     * @return array{skip:?string, filled:string, fill_price:string}
      */
     private function cancelOnExchange(BotSellOrder $sell, string $market): array
     {
@@ -421,20 +450,46 @@ class BotCurrencyCancelService
                 'error'             => $e->getMessage(),
             ]);
 
-            return ['skip' => 'exchange_cancel_failed: '.$e->getMessage(), 'filled' => '0'];
+            return ['skip' => 'exchange_cancel_failed: '.$e->getMessage(), 'filled' => '0', 'fill_price' => '0'];
         }
 
         try {
             $status = $this->exchange->getOrder($market, (string) $sell->exchange_order_id);
         } catch (\Throwable) {
-            return ['skip' => null, 'filled' => '0'];
+            return ['skip' => null, 'filled' => '0', 'fill_price' => '0'];
         }
 
         if ($status->status === ExchangeOrderStatus::FILLED) {
-            return ['skip' => 'already_filled_on_exchange', 'filled' => '0'];
+            return ['skip' => 'already_filled_on_exchange', 'filled' => '0', 'fill_price' => '0'];
         }
 
-        return ['skip' => null, 'filled' => $this->num($status->filledAmount)];
+        return ['skip' => null, 'filled' => $this->num($status->filledAmount), 'fill_price' => $this->num($status->avgPrice)];
+    }
+
+    /**
+     * Settlement price of a loss-making tier that was partially filled before
+     * the cancel. That part was sold at the tier's own target, not at $price,
+     * so valuing it at $price would charge the user a loss that never happened.
+     * Capped at the buy price: it can shrink the loss to zero, not create profit.
+     *
+     * @param array{amount:string, price:string} $fill
+     */
+    private function priceWithPartialFill(BotSellOrder $sell, string $price, array $fill): string
+    {
+        $avg = $this->num($sell->botBuyExecution->avg_buy_price);
+        if (bccomp($price, $avg, self::SCALE) >= 0 || bccomp($fill['price'], '0', self::SCALE) <= 0) {
+            return $price;
+        }
+
+        $amount  = $this->num($sell->amount_to_sell);
+        $value   = bcadd(
+            bcmul($fill['amount'], $fill['price'], self::SCALE * 2),
+            bcmul(bcsub($amount, $fill['amount'], self::SCALE), $price, self::SCALE * 2),
+            self::SCALE * 2,
+        );
+        $blended = bcdiv($value, $amount, self::SCALE * 2);
+
+        return bccomp($blended, $avg, self::SCALE * 2) > 0 ? $avg : $blended;
     }
 
     private function closeExecutionIfUnwound(int $executionId): void
@@ -532,7 +587,7 @@ class BotCurrencyCancelService
     }
 
     /**
-     * @return array{amount:string, principal:string, cost_basis:string, current_value:string, gross_pnl:string, performance_fee:string, refund:string}
+     * @return array{amount:string, principal:string, cost_basis:string, current_value:string, gross_pnl:string, loss:string, performance_fee:string, refund:string}
      */
     private function emptyTotals(): array
     {
@@ -542,6 +597,7 @@ class BotCurrencyCancelService
             'cost_basis'      => '0',
             'current_value'   => '0',
             'gross_pnl'       => '0',
+            'loss'            => '0',
             'performance_fee' => '0',
             'refund'          => '0',
         ];
@@ -554,7 +610,7 @@ class BotCurrencyCancelService
     private function accumulate(array &$bucket, string $amount, array $b): void
     {
         $bucket['amount'] = bcadd($bucket['amount'], $amount, self::SCALE);
-        foreach (['principal', 'cost_basis', 'current_value', 'gross_pnl', 'performance_fee', 'refund'] as $key) {
+        foreach (['principal', 'cost_basis', 'current_value', 'gross_pnl', 'loss', 'performance_fee', 'refund'] as $key) {
             $bucket[$key] = bcadd($bucket[$key], $b[$key], self::SCALE);
         }
     }

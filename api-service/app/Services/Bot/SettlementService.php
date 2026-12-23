@@ -313,36 +313,41 @@ class SettlementService
      * Refund math for an admin "cancel this coin" run (no network / exchange /
      * cancel fees, no referral):
      *   - in profit: refund = principal + profit − performance_fee
-     *   - otherwise: refund = principal (the loss is not passed to the user)
-     * With $payProfit = false a tier in profit is treated like the loss case:
-     * only the principal is refunded and no performance fee is taken.
+     *   - otherwise: refund = principal (the loss is absorbed by the exchange)
+     * With $payProfit = false a tier in profit refunds only its principal and
+     * no performance fee is taken.
+     * With $deductLoss = true a tier at a loss refunds principal − loss.
      * principal = this tier's share of the locked allocated_usdt.
+     * loss = the tier's market loss, whoever bears it.
      *
-     * @return array{cost_basis:string, current_value:string, gross_pnl:string, performance_fee:string, net_pnl:string, principal:string, refund:string, gross_revenue:string}
+     * @return array{cost_basis:string, current_value:string, gross_pnl:string, loss:string, performance_fee:string, net_pnl:string, principal:string, refund:string, gross_revenue:string}
      */
-    public function currencyCancelBreakdown(BotBuyExecution $execution, string $amount, string $price, string $perfFeePercent, bool $payProfit = true): array
+    public function currencyCancelBreakdown(BotBuyExecution $execution, string $amount, string $price, string $perfFeePercent, bool $payProfit = true, bool $deductLoss = false): array
     {
         $costBasis    = bcmul($amount, (string) $execution->avg_buy_price, self::SCALE);
         $currentValue = bcmul($amount, $price, self::SCALE);
         $grossPnl     = bcsub($currentValue, $costBasis, self::SCALE);
-        $inProfit     = $payProfit && bccomp($grossPnl, '0', self::SCALE) > 0;
+        $sign         = bccomp($grossPnl, '0', self::SCALE);
+        // Whether the market P/L reaches the user, or the tier closes at cost.
+        $realized     = $sign > 0 ? $payProfit : ($sign < 0 && $deductLoss);
 
-        $perfFee = $inProfit
+        $perfFee = $realized && $sign > 0
             ? bcdiv(bcmul($grossPnl, $perfFeePercent, self::SCALE), '100', self::SCALE)
             : '0';
-        $netPnl    = $inProfit ? bcsub($grossPnl, $perfFee, self::SCALE) : '0';
+        $netPnl    = $realized ? bcsub($grossPnl, $perfFee, self::SCALE) : '0';
         $principal = $this->lockedReleaseFor($execution, $amount, $costBasis);
 
         return [
             'cost_basis'      => $costBasis,
             'current_value'   => $currentValue,
             'gross_pnl'       => $grossPnl,
+            'loss'            => $sign < 0 ? bcsub('0', $grossPnl, self::SCALE) : '0',
             'performance_fee' => $perfFee,
             'net_pnl'         => $netPnl,
             'principal'       => $principal,
             'refund'          => bcadd($principal, $netPnl, self::SCALE),
-            // A loss (or an unpaid profit) is absorbed, so the row is recorded as if sold at cost.
-            'gross_revenue'   => $inProfit ? $currentValue : $costBasis,
+            // An absorbed loss (or an unpaid profit) is recorded as if sold at cost.
+            'gross_revenue'   => $realized ? $currentValue : $costBasis,
         ];
     }
 
@@ -350,7 +355,7 @@ class SettlementService
      * Settle one OPEN tier canceled by an admin "cancel this coin" run.
      * See currencyCancelBreakdown() for the refund rule.
      *
-     * @return array{cost_basis:string, current_value:string, gross_pnl:string, performance_fee:string, net_pnl:string, principal:string, refund:string, gross_revenue:string}
+     * @return array{cost_basis:string, current_value:string, gross_pnl:string, loss:string, performance_fee:string, net_pnl:string, principal:string, refund:string, gross_revenue:string}
      */
     public function settleCurrencyCancel(
         BotSellOrder $sellOrder,
@@ -358,9 +363,10 @@ class SettlementService
         string $perfFeePercent,
         ?int $cancellationId,
         bool $payProfit = true,
+        bool $deductLoss = false,
         string $cancelReason = BotSellOrder::CANCEL_ADMIN_CURRENCY,
     ): array {
-        return DB::transaction(function () use ($sellOrder, $price, $perfFeePercent, $cancellationId, $payProfit, $cancelReason) {
+        return DB::transaction(function () use ($sellOrder, $price, $perfFeePercent, $cancellationId, $payProfit, $deductLoss, $cancelReason) {
             $sellOrder = BotSellOrder::whereKey($sellOrder->id)->lockForUpdate()->firstOrFail();
             if ($sellOrder->status !== BotSellOrder::STATUS_OPEN) {
                 throw new \RuntimeException("Sell order #{$sellOrder->id} is no longer OPEN ({$sellOrder->status}).");
@@ -370,7 +376,7 @@ class SettlementService
             $userId    = $execution->botOrder->user_id;
             $amount    = (string) $sellOrder->amount_to_sell;
 
-            $b = $this->currencyCancelBreakdown($execution, $amount, $price, $perfFeePercent, $payProfit);
+            $b = $this->currencyCancelBreakdown($execution, $amount, $price, $perfFeePercent, $payProfit, $deductLoss);
 
             BotTradeSettlement::create([
                 'user_id'              => $userId,
