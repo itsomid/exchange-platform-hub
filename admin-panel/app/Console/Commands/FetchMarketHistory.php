@@ -6,8 +6,8 @@ use App\Models\Market;
 use App\Models\MarketHistory;
 use App\Repositories\ExchangeRepository;
 use App\Services\Exchanges\ExchangeData\ExchangeDataFactory;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -39,7 +39,8 @@ class FetchMarketHistory extends Command
     public function handle(): void
     {
         $period = '5m';
-        $limit = 1;
+        // Last 3 candles: refill a missed slot and refresh the still-open candle.
+        $limit = 3;
 
         $activeExchange = $this->exchangeRepository->getActiveExchange();
         if (!$activeExchange) {
@@ -52,14 +53,21 @@ class FetchMarketHistory extends Command
         foreach ($markets as $market) {
             $symbol = $market->base_currency . $market->quote_currency;
             try {
-                $candle = $exchange->fetchHistory($symbol, $period, $limit);
+                $candles = $exchange->fetchHistory($symbol, $period, $limit);
             } catch (Throwable $e) {
                 $this->warn("Skipped {$symbol}: {$e->getMessage()}");
                 Log::warning("Market history skipped for {$symbol}: {$e->getMessage()}");
                 continue;
             }
 
-            if($this->saveMarketHistory($market, $candle[0])){
+            $saved = false;
+            foreach ($candles as $candle) {
+                if ($this->saveMarketHistory($market, $candle)) {
+                    $saved = true;
+                }
+            }
+
+            if ($saved) {
                 $this->info('Market history for ' . $market->base_currency . ' fetched successfully.');
             }
         }
@@ -77,23 +85,27 @@ class FetchMarketHistory extends Command
     public function saveMarketHistory(Market $market, array $candle): bool
     {
         try {
-            MarketHistory::query()
-                ->create([
+            $timestamp = Carbon::createFromTimestamp((int) $candle['timestamp']);
+
+            MarketHistory::query()->updateOrCreate(
+                [
                     'market_id' => $market->id,
+                    'timestamp' => $timestamp,
+                ],
+                [
                     'open' => $candle['open'],
                     'high' => $candle['high'],
                     'low' => $candle['low'],
                     'close' => $candle['close'],
                     'volume' => $candle['volume'],
-                    'timestamp' => $candle['timestamp'],
-                ]);
+                ]
+            );
+
             return true;
-        } catch (UniqueConstraintViolationException $e) {
-            report($e);
-            $this->info("Market history for {$market->base_currency} already exists.");
         } catch (Throwable $e) {
             report($e);
         }
+
         return false;
     }
 }
