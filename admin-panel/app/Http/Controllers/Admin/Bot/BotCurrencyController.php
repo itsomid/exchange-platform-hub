@@ -97,6 +97,7 @@ class BotCurrencyController extends Controller
                     'avg_buy_price' => $totalBought > 0 ? (float) $b->total_cost / $totalBought : null,
                     'buy_fee' => (float) $b->buy_fee,
                     'open_tiers' => (int) ($s->open_tiers ?? 0),
+                    'coinex_open_tiers' => (int) ($s->coinex_open_tiers ?? 0),
                     'filled_tiers' => (int) ($s->filled_tiers ?? 0),
                     'canceled_tiers' => (int) ($s->canceled_tiers ?? 0),
                     'open_users' => (int) ($s->open_users ?? 0),
@@ -162,6 +163,7 @@ class BotCurrencyController extends Controller
             ->groupBy('bot_buy_execution_id')
             ->select('bot_buy_execution_id')
             ->selectRaw("SUM(CASE WHEN status = 'OPEN' THEN 1 ELSE 0 END) as open_tiers")
+            ->selectRaw("SUM(CASE WHEN status = 'OPEN' AND exchange = '".BotSellOrder::EXCHANGE_COINEX."' THEN 1 ELSE 0 END) as coinex_open_tiers")
             ->selectRaw("SUM(CASE WHEN status = 'FILLED' THEN 1 ELSE 0 END) as filled_tiers")
             ->selectRaw("SUM(CASE WHEN status = 'CANCELED' THEN 1 ELSE 0 END) as canceled_tiers")
             ->selectRaw("SUM(CASE WHEN status = 'OPEN' THEN amount_to_sell ELSE 0 END) as open_amount");
@@ -176,6 +178,7 @@ class BotCurrencyController extends Controller
             ->groupBy('bot_buy_executions.currency_id')
             ->selectRaw('bot_buy_executions.currency_id')
             ->selectRaw('SUM(sells.open_tiers) as open_tiers')
+            ->selectRaw('SUM(sells.coinex_open_tiers) as coinex_open_tiers')
             ->selectRaw('SUM(sells.filled_tiers) as filled_tiers')
             ->selectRaw('SUM(sells.canceled_tiers) as canceled_tiers')
             ->selectRaw('SUM(sells.open_amount) as open_amount')

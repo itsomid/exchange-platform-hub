@@ -5,6 +5,7 @@
 @section('content')
     @php
         $openRows = $rows->where('open_tiers', '>', 0);
+        $coinexRows = $rows->where('coinex_open_tiers', '>', 0);
         $sumOpenCost = $openRows->sum('open_cost');
         $sumOpenValue = $openRows->sum(fn($r) => $r->open_value ?? 0);
         $sumOpenUsers = $openRows->sum('open_users');
@@ -18,6 +19,9 @@
                 هر ارزی که در سفارش‌های ربات خریداری شده، با موقعیت باز فعلی آن در همه سفارش‌ها.
                 با دکمه لغو، همه پله‌های فروش باز همان ارز در سفارش‌های همه کاربران لغو و موجودی به کیف پول ربات کاربر
                 برمی‌گردد.
+                @if ($coinexRows->isNotEmpty())
+                    ردیف‌های زرد هنوز پله فروش باز روی CoinEx دارند.
+                @endif
             </p>
         </div>
         <span class="badge bg-label-primary rounded-pill px-3 py-2 align-self-center">
@@ -119,6 +123,7 @@
                     <select id="positionFilter" class="form-select">
                         <option value="">همه ارزها</option>
                         <option value="open">فقط دارای موقعیت باز</option>
+                        <option value="coinex">فقط پله باز روی CoinEx</option>
                         <option value="closed">بدون موقعیت باز</option>
                     </select>
                 </div>
@@ -169,11 +174,13 @@
                         @forelse ($rows as $row)
                             @php
                                 $hasOpen = $row->open_tiers > 0;
-                                $rowClass = $hasOpen ? '' : 'table-secondary opacity-75';
+                                $onCoinex = ($row->coinex_open_tiers ?? 0) > 0;
+                                $rowClass = $onCoinex ? 'table-warning' : ($hasOpen ? '' : 'table-secondary opacity-75');
                             @endphp
                             <tr class="{{ $rowClass }}"
                                 data-search="{{ strtolower($row->symbol . ' ' . $row->currency->name . ' ' . $row->currency->persian_name) }}"
-                                data-open="{{ $hasOpen ? '1' : '0' }}">
+                                data-open="{{ $hasOpen ? '1' : '0' }}"
+                                data-coinex="{{ $onCoinex ? '1' : '0' }}">
                                 <td class="ps-4">
                                     <div class="d-flex align-items-center gap-2">
                                         <div class="avatar avatar-sm">
@@ -195,8 +202,14 @@
                                                         style="font-size:.65rem">بدون سیگنال</span>
                                                 @endif
                                             </div>
-                                            <small
-                                                class="text-muted">{{ $row->currency->persian_name ?: $row->currency->name }}</small>
+                                            @if ($onCoinex)
+                                                <div class="fw-bold text-dark text-nowrap" dir="rtl"
+                                                    title="{{ $row->coinex_open_tiers }} پله فروش باز این ارز هنوز روی CoinEx است">
+                                                    جامانده در&nbsp;<span dir="ltr">coinex</span>
+                                                    ·
+                                                    <span dir="ltr">{{ $row->coinex_open_tiers }}</span>&nbsp;پله
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>
@@ -432,8 +445,11 @@
                 var visible = 0;
 
                 rows.forEach(function(tr) {
-                    var match = (!q || tr.dataset.search.indexOf(q) !== -1) &&
-                        (!pos || (pos === 'open') === (tr.dataset.open === '1'));
+                    var matchPos = !pos ||
+                        (pos === 'open' && tr.dataset.open === '1') ||
+                        (pos === 'closed' && tr.dataset.open === '0') ||
+                        (pos === 'coinex' && tr.dataset.coinex === '1');
+                    var match = (!q || tr.dataset.search.indexOf(q) !== -1) && matchPos;
                     tr.classList.toggle('d-none', !match);
                     if (match) visible++;
                 });
