@@ -29,6 +29,7 @@ class BotCurrencyCancellation extends Model
             'cancel_on_exchange'    => 'boolean',
             'sell_on_exchange'      => 'boolean',
             'pay_profit'            => 'boolean',
+            'deduct_loss'           => 'boolean',
             'settlement_price'      => 'decimal:8',
             'sold_amount'           => 'decimal:8',
             'sell_exchange_fee'     => 'decimal:8',
@@ -136,7 +137,14 @@ class BotCurrencyCancellation extends Model
     {
         return $this->pay_profit
             ? 'سود (پس از کسر کارمزد عملکرد) پرداخت می‌شود'
-            : 'فقط اصل سرمایه برمی‌گردد';
+            : 'سود پرداخت نمی‌شود';
+    }
+
+    public function lossModeLabel(): string
+    {
+        return $this->deduct_loss
+            ? 'ضرر از پول برگشتی کاربر کسر می‌شود'
+            : 'ضرر را صرافی متقبل می‌شود';
     }
 
     /**
@@ -153,6 +161,8 @@ class BotCurrencyCancellation extends Model
             'exchange_mode'         => $this->exchangeModeLabel(),
             'pay_profit'            => (bool) $this->pay_profit,
             'profit_mode'           => $this->profitModeLabel(),
+            'deduct_loss'           => (bool) $this->deduct_loss,
+            'loss_mode'             => $this->lossModeLabel(),
             'reason'                => $this->reason,
             'admin_label'           => $this->admin_label,
             'price_source'          => $this->price_source,

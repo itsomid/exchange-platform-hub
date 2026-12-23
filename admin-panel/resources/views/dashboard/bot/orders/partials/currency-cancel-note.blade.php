@@ -43,6 +43,9 @@
                         @if ($netPnl > 0)
                             سود خالص برگشتی: <span class="font-number text-success">{{ formatNumberTrimZeros($netPnl, 8) }}</span> USDT
                             — کارمزد عملکرد: <span class="font-number">{{ formatNumberTrimZeros($perfFee, 8) }}</span> USDT
+                        @elseif ($netPnl < 0)
+                            ارز در ضرر بود؛ <span class="font-number text-danger">{{ formatNumberTrimZeros(abs($netPnl), 8) }}</span> USDT
+                            ضرر از اصل سرمایه کسر و باقی به کاربر برگشت.
                         @elseif (! $run->pay_profit)
                             ادمین پرداخت سود را غیرفعال کرده بود؛ فقط اصل سرمایه به کاربر برگشت و کارمزد عملکردی کسر نشد.
                         @else

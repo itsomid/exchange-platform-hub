@@ -161,18 +161,23 @@
                 '</strong> فرستاده می‌شود. پله‌هایی که روی صرافی دیگری هستند با این عملیات در همان صرافی لغو نمی‌شوند.</div></div>';
         }
 
-        function estimate(row, payProfit) {
+        // row.refund is principal + net profit with the loss absorbed. gross_pnl nets
+        // the row's profit and loss tiers, so row.loss is needed to apply each switch.
+        function estimate(row, payProfit, deductLoss) {
             var pnl = parseFloat(row.gross_pnl) || 0;
-            return payProfit
-                ? { pnl: fmt(pnl, 4), pnlClass: pnl >= 0 ? 'text-success' : 'text-danger', fee: row.performance_fee, refund: row.refund }
-                : {
-                    pnl: pnl > 0
-                        ? '<s class="text-muted" title="سود به کاربر پرداخت نمی‌شود">' + fmt(pnl, 4) + '</s> 0'
-                        : fmt(pnl, 4),
-                    pnlClass: pnl > 0 ? '' : 'text-danger',
-                    fee: 0,
-                    refund: row.principal,
-                };
+            var loss = parseFloat(row.loss) || 0;
+            var charged = deductLoss ? loss : 0;
+            var applied = Math.round(((payProfit ? pnl + loss : 0) - charged) * 1e8) / 1e8 || 0;
+            var pnlText = fmt(pnl, 4);
+            var appliedText = fmt(applied, 4);
+            return {
+                pnl: pnlText === appliedText
+                    ? pnlText
+                    : '<s class="text-muted" title="سود/زیان بازار؛ عدد بعدی سهمی است که به کاربر می‌رسد">' + pnlText + '</s> ' + appliedText,
+                pnlClass: applied > 0 ? 'text-success' : (applied < 0 ? 'text-danger' : ''),
+                fee: payProfit ? row.performance_fee : 0,
+                refund: (parseFloat(payProfit ? row.refund : row.principal) || 0) - charged,
+            };
         }
 
         function renderPreview(d) {
@@ -251,6 +256,17 @@
                 '<div class="small mt-2" id="ccProfitHint"></div>' +
                 '</div>';
 
+            // Stays available with no tier at a loss: the price can drop before the settlement.
+            var lossTiers = parseInt(t.loss_tiers, 10) || 0;
+            var hasPrice = parseFloat(d.live_price) > 0;
+            html += '<div class="border rounded p-3 mb-3" style="background:rgba(0,0,0,.015)">' +
+                '<h6 class="mb-3"><i class="fas fa-chart-line-down me-1"></i> ضرر پله‌های در ضرر</h6>' +
+                '<div class="form-check form-switch mb-2">' +
+                '<input class="form-check-input" type="checkbox" id="ccDeductLoss"' + (hasPrice ? '' : ' disabled') + '>' +
+                '<label class="form-check-label" for="ccDeductLoss">کسر ضرر از پول برگشتی کاربر</label></div>' +
+                '<div class="small mt-2" id="ccLossHint"></div>' +
+                '</div>';
+
             html += '<div class="border rounded p-3 mb-3" style="background:rgba(0,0,0,.015)">' +
                 '<h6 class="mb-3"><i class="fas fa-exchange-alt me-1"></i> تعیین تکلیف ' + sym + ' در ' + exName + '</h6>' +
                 '<div class="form-check form-switch mb-2">' +
@@ -303,19 +319,22 @@
 
             var profitSw = document.getElementById('ccPayProfit');
             var profitHint = document.getElementById('ccProfitHint');
+            var lossSw = document.getElementById('ccDeductLoss');
+            var lossHint = document.getElementById('ccLossHint');
             var formulaHint = document.getElementById('ccFormulaHint');
 
-            function syncProfit() {
+            function syncPnl() {
                 var pay = profitSw.checked;
+                var deduct = lossSw.checked;
                 users.forEach(function(u, i) {
-                    var e = estimate(u, pay);
+                    var e = estimate(u, pay, deduct);
                     var pnlCell = bodyEl.querySelector('[data-cc-pnl="' + i + '"]');
                     pnlCell.className = 'font-number ' + e.pnlClass;
                     pnlCell.innerHTML = e.pnl;
                     bodyEl.querySelector('[data-cc-fee="' + i + '"]').textContent = fmt(e.fee, 4);
                     bodyEl.querySelector('[data-cc-refund="' + i + '"]').textContent = fmt(e.refund, 4);
                 });
-                var tot = estimate(t, pay);
+                var tot = estimate(t, pay, deduct);
                 document.getElementById('ccTotalFee').innerHTML = fmt(tot.fee, 4) + USDT;
                 document.getElementById('ccTotalRefund').innerHTML = fmt(tot.refund, 4) + USDT;
 
@@ -333,13 +352,36 @@
                         ' پله در سود: فقط اصل سرمایه به کاربر برمی‌گردد؛ سودی پرداخت و کارمزد عملکردی کسر نمی‌شود.';
                 }
 
-                formulaHint.innerHTML = '<i class="fas fa-calculator me-1"></i>' + (pay
-                    ? 'برای هر کاربر: اگر ارز در سود باشد، اصل سرمایه + (سود − کارمزد عملکرد) برمی‌گردد؛ اگر در ضرر باشد، دقیقاً اصل سرمایه برمی‌گردد. '
-                    : 'برای هر کاربر: چه ارز در سود باشد چه در ضرر، دقیقاً اصل سرمایه برمی‌گردد. ') +
+                var lossIcon = '<i class="fas fa-info-circle me-1"></i>';
+                var lossSum = '<strong class="font-number">' + fmt(t.loss, 4) + '</strong> USDT';
+                if (!hasPrice) {
+                    lossHint.className = 'small mt-2 text-muted';
+                    lossHint.innerHTML = lossIcon + 'قیمت لحظه‌ای ' + sym + ' در دسترس نیست؛ کسر ضرر از کاربر ممکن نیست.';
+                } else if (!lossTiers) {
+                    lossHint.className = 'small mt-2 text-muted';
+                    lossHint.innerHTML = lossIcon + 'در حال حاضر هیچ پله‌ای از ' + sym +
+                        ' در ضرر نیست. اگر قیمت تسویه از قیمت خرید پایین‌تر بیاید، ' +
+                        (deduct ? 'ضرر از پول برگشتی کاربر کسر می‌شود.' : 'ضرر را صرافی متقبل می‌شود.');
+                } else if (deduct) {
+                    lossHint.className = 'small mt-2 text-danger';
+                    lossHint.innerHTML = lossIcon + 'برای ' + lossTiers + ' پله در ضرر: حدود ' + lossSum +
+                        ' از پول برگشتی کاربران کسر می‌شود. مبلغ نهایی با قیمت لحظه تسویه محاسبه می‌شود.';
+                } else {
+                    lossHint.className = 'small mt-2 text-success';
+                    lossHint.innerHTML = lossIcon + 'برای ' + lossTiers +
+                        ' پله در ضرر: اصل سرمایه کامل به کاربر برمی‌گردد و حدود ' + lossSum + ' ضرر را صرافی متقبل می‌شود.';
+                }
+
+                formulaHint.innerHTML = '<i class="fas fa-calculator me-1"></i>برای هر کاربر: ' + (pay
+                    ? 'اگر ارز در سود باشد، اصل سرمایه + (سود − کارمزد عملکرد) برمی‌گردد؛ '
+                    : 'اگر ارز در سود باشد، فقط اصل سرمایه برمی‌گردد؛ ') + (deduct
+                    ? 'اگر در ضرر باشد، اصل سرمایه − ضرر برمی‌گردد. '
+                    : 'اگر در ضرر باشد، دقیقاً اصل سرمایه برمی‌گردد. ') +
                     'کارمزد شبکه و کارمزد ' + exName + ' از کاربر کسر نمی‌شود.';
             }
-            profitSw.addEventListener('change', syncProfit);
-            syncProfit();
+            profitSw.addEventListener('change', syncPnl);
+            lossSw.addEventListener('change', syncPnl);
+            syncPnl();
 
             confirmBtn.disabled = blocked;
         }
@@ -429,6 +471,7 @@
                 cancel_on_exchange: document.getElementById('ccCancelOnExchange').checked,
                 sell_on_exchange: document.getElementById('ccSellOnExchange').checked,
                 pay_profit: document.getElementById('ccPayProfit').checked,
+                deduct_loss: document.getElementById('ccDeductLoss').checked,
                 reason: reason,
             };
 

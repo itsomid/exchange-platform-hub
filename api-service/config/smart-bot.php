@@ -14,22 +14,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Internal test-lab token
-    |--------------------------------------------------------------------------
-    | Shared secret used by admin-panel's Test Lab to call the protected
-    | /api/internal/bot-test/* endpoints. Must match BOT_INTERNAL_TEST_TOKEN
-    | in admin-panel's env. Empty disables the endpoints entirely.
-    */
-    'internal_test_token' => env('BOT_INTERNAL_TEST_TOKEN', ''),
-
-    /*
-    |--------------------------------------------------------------------------
     | Internal admin token
     |--------------------------------------------------------------------------
     | Shared secret used by admin-panel to call the protected
-    | /api/internal/bot-admin/* endpoints (order cancel / liquidation).
-    | Unlike the test-lab token these endpoints DO work in production.
-    | Falls back to BOT_INTERNAL_TEST_TOKEN when not set.
+    | /api/internal/bot-test/* and /api/internal/bot-admin/* endpoints.
+    | Test Lab stays blocked in production by middleware; admin operations
+    | work in production too. Empty disables the endpoints entirely.
     */
-    'internal_admin_token' => env('INTERNAL_ADMIN_TOKEN', env('BOT_INTERNAL_TEST_TOKEN', '')),
+    'internal_admin_token' => env('INTERNAL_ADMIN_TOKEN', ''),
 ];

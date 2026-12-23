@@ -76,6 +76,7 @@ class BotCanceledReason
             $lines[] = 'دلیل: '.$run->reason;
             $lines[] = 'صرافی مرجع: '.$run->exchangeModeLabel();
             $lines[] = 'سود: '.$run->profitModeLabel();
+            $lines[] = 'ضرر: '.$run->lossModeLabel();
             if ($run->settlement_price !== null) {
                 $lines[] = 'قیمت تسویه: '.formatNumberTrimZeros($run->settlement_price).' USDT';
             }
