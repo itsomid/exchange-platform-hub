@@ -333,6 +333,7 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
     Route::post('/internal-settings/update-spot-settings', [InternalSettingController::class, 'updateSpotSettings'])->name('setting.int.update-spot-settings')->can('setting.int.index');
     Route::post('/internal-settings/update-otc-settings', [InternalSettingController::class, 'updateOtcSettings'])->name('setting.int.update-otc-settings')->can('setting.int.index');
     Route::post('/internal-settings/update-withdrawal-settings', [InternalSettingController::class, 'updateWithdrawalSettings'])->name('setting.int.update-withdrawal-settings')->can('setting.int.index');
+    Route::post('/internal-settings/update-deposit-settings', [InternalSettingController::class, 'updateDepositSettings'])->name('setting.int.update-deposit-settings')->can('setting.int.index');
 
     Route::get('/external-settings', [ExternalSettingController::class, 'index'])->name('external-setting.index')->can('setting.ext.index');
     Route::post('/external-settings/update-ref-address', [ExternalSettingController::class, 'updateRefAddress'])->name('setting.ext.update-ref-address')->can('setting.ext.index');

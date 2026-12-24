@@ -39,6 +39,7 @@ class InternalSettingController extends Controller
         $spotTradingEnabled = Setting::where('key', 'spot_trading_enabled')->first();
         $otcTradingEnabled = Setting::where('key', 'otc_trading_enabled')->first();
         $withdrawalEnabled = Setting::where('key', 'withdrawal_enabled')->first();
+        $depositEnabled = Setting::where('key', 'deposit_enabled')->first();
 
         $exchangeWalletChains = $this->walletRepository->getExchangeAllWalletChains();
 
@@ -59,6 +60,7 @@ class InternalSettingController extends Controller
             'spotTradingEnabled' => $spotTradingEnabled,
             'otcTradingEnabled' => $otcTradingEnabled,
             'withdrawalEnabled' => $withdrawalEnabled,
+            'depositEnabled' => $depositEnabled,
             'exchangeWalletChains' => $exchangeWalletChains,
 
         ]);
@@ -255,6 +257,21 @@ class InternalSettingController extends Controller
         );
 
         Toast::message('تنظیمات برداشت با موفقیت ذخیره شد')->success()->notify();
+        return redirect()->back();
+    }
+
+    public function updateDepositSettings(Request $request)
+    {
+        Setting::updateOrCreate(
+            ['key' => 'deposit_enabled'],
+            [
+                'value' => $request->has('deposit_enabled') ? $request->input('deposit_enabled') : false,
+                'name' => 'وضعیت فعال‌سازی واریز',
+                'type' => 'boolean'
+            ]
+        );
+
+        Toast::message('تنظیمات واریز با موفقیت ذخیره شد')->success()->notify();
         return redirect()->back();
     }
 

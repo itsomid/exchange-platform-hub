@@ -19,6 +19,7 @@ use App\Services\Wallet\DTO\Wallet\WalletValueUSDTRequestDTO;
 use App\Services\Wallet\WalletService;
 use App\Infrastructure\HDWalletNew\HDWalletFacade;
 use App\Repositories\Interfaces\WalletRepositoryInterface;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +34,12 @@ class WalletController extends Controller
 
     public function generateAddress(GenerateAddressRequest $request)
     {
+        $depositEnabledSetting = Setting::where('key', 'deposit_enabled')->first();
+        $isGloballyDisabled = !($depositEnabledSetting ? (bool) $depositEnabledSetting->value : false);
+        if ($isGloballyDisabled) {
+            return response()->json(['message' => 'واریز به این شبکه به صورت موقت بسته است.'], 403);
+        }
+
         $validated = $request->validated();
         $userId = Auth::id();
 
