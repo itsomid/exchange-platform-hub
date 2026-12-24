@@ -46,6 +46,8 @@ class User extends Authenticatable implements CanResetPassword
 
     protected $guarded = ['id'];
 
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret'];
+
     protected $casts = [
         'status' => UserStatusEnum::class,
     ];

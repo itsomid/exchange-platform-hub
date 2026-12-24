@@ -79,7 +79,7 @@ return [
 
         // Shared with admin-panel. Prefix is fixed so APP_NAME cache namespaces stay separate.
         'shared' => [
-            'driver' => 'redis',
+            'driver' => 'redis_plain',
             'connection' => env('REDIS_CACHE_CONNECTION', 'cache'),
             'lock_connection' => env('REDIS_CACHE_LOCK_CONNECTION', 'default'),
             'prefix' => 'shared_cache_',

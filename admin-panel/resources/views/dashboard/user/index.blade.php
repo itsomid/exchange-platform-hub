@@ -361,7 +361,7 @@
                                         @can('user.edit-note')
                                             <note-modal
                                                 :id="'noteModal' + {{$user->id}}"
-                                                :url="'{{route('api.user.update-note', ['user'=>$user->id])}}'"
+                                                :url="'{{route('admin.user.update-note', ['user'=>$user->id])}}'"
                                                 :support_description="'{{$user->support_description}}'"
                                             ></note-modal>
                                         @endcan

@@ -82,7 +82,7 @@ return [
 
         // Shared with api-service. Prefix is fixed so APP_NAME cache namespaces stay separate.
         'shared' => [
-            'driver' => 'redis',
+            'driver' => 'redis_plain',
             'connection' => 'cache',
             'lock_connection' => 'default',
             'prefix' => 'shared_cache_',

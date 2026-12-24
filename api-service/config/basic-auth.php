@@ -13,7 +13,7 @@ return [
 
     'default' => [
         'username' => env('BASIC_AUTH_USERNAME', 'admin'),
-        'password' => env('BASIC_AUTH_PASSWORD', 'secret123'),
+        'password' => env('BASIC_AUTH_PASSWORD'),
         'realm' => 'Protected Area',
         'lifetime' => env('BASIC_AUTH_LIFETIME', 86400), // 24 hours in seconds
     ],

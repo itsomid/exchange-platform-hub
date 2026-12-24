@@ -37,6 +37,7 @@ use App\Http\Controllers\Transaction\TransactionController;
 use App\Http\Controllers\User\InquiryController;
 use App\Http\Controllers\User\UserController;
 use App\Http\Controllers\User\UserFinancialBlockController;
+use App\Http\Controllers\User\UserNoteController;
 use App\Http\Controllers\User\UserRegistrationReportController;
 use App\Http\Controllers\User\UserSecurityController;
 use App\Http\Controllers\User\UserWalletController;
@@ -164,6 +165,7 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
         Route::post('/', [UserController::class, 'store'])->name('user.store')->can('user.create');
         Route::get('/{user}/edit', [UserController::class, 'edit'])->name('user.edit')->can('user.edit');
         Route::patch('/{user}/update', [UserController::class, 'update'])->name('user.update')->can('user.edit');
+        Route::patch('/{user}/note', [UserNoteController::class, 'updateNote'])->name('user.update-note')->can('user.edit-note');
         Route::patch('/{user}/toggle-status', [UserController::class, 'suspendUser'])->name('user.toggle-status')->can('user.index');
         Route::patch('/{user}/active-user', [UserController::class, 'activeUser'])->name('user.active-user')->can('user.index');
         Route::patch('/{user}/verify-email', [UserController::class, 'verifyEmail'])->name('user.verify-email')->can('user.index');

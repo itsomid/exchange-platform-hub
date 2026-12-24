@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Admin;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
@@ -36,30 +37,43 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails(): void
     {
-        if ($this->app->environment('local')) {
-            return;
-        }
-
         Telescope::hideRequestParameters(['_token']);
 
         Telescope::hideRequestHeaders([
             'cookie',
             'x-csrf-token',
             'x-xsrf-token',
+            'set-cookie',
+            'x-api-key',
+            'apikey',
+            'x-internal-token',
+            'tron-pro-api-key',
+            'x-mexc-apikey',
+            'x-mbx-apikey',
+            'x-coinex-key',
+            'x-coinex-sign',
         ]);
+    }
+
+    /**
+     * Telescope opens for everyone when APP_ENV is "local"; always require the gate instead.
+     */
+    protected function authorization()
+    {
+        $this->gate();
+
+        Telescope::auth(fn () => Gate::check('viewTelescope'));
     }
 
     /**
      * Register the Telescope gate.
      *
-     * This gate determines who can access Telescope in non-local environments.
+     * This gate determines who can access Telescope in every environment.
      */
     protected function gate(): void
     {
-        Gate::define('viewTelescope', function ($user) {
-            return in_array($user->email, [
-                //
-            ]);
+        Gate::define('viewTelescope', function (Admin $admin) {
+            return ! $admin->mustSetUpTwoFactor() && ! $admin->passwordChangeOverdue() && $admin->can('view-logs');
         });
     }
 }

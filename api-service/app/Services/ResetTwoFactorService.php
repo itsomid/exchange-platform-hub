@@ -6,6 +6,8 @@ use App\Exceptions\Auth\ResetTwoFactor\TokenInvalidException;
 use App\Mail\ResetTwoFactorMail;
 use App\Models\TwoFactorResetToken;
 use App\Repositories\Interfaces\UserRepositoryInterface;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
@@ -28,7 +30,7 @@ class ResetTwoFactorService
             return;
         }
         $rawToken = Str::random(64);
-        $encryptedToken = encrypt($rawToken.'|'.$userIp);
+        $encryptedToken = Crypt::encryptString($rawToken.'|'.$userIp);
 
         TwoFactorResetToken::query()
             ->create([
@@ -42,8 +44,12 @@ class ResetTwoFactorService
 
     public function disable(string $email, string $encryptedToken, string $ip): void
     {
-        $decryptedData = decrypt($encryptedToken);
-        [$rawToken,$tokenIp] = explode('|', $decryptedData);
+        // Never decrypt() here: it unserializes, so whoever knows APP_KEY can run code on the server.
+        try {
+            [$rawToken, $tokenIp] = explode('|', Crypt::decryptString($encryptedToken), 2) + [1 => null];
+        } catch (DecryptException) {
+            throw new TokenInvalidException;
+        }
 
         $hashedToken = hash('sha256', $rawToken);
         $record = TwoFactorResetToken::query()->where('token', $hashedToken)->first();

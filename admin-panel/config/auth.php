@@ -118,10 +118,6 @@ return [
 
     // ... existing configuration ...
 
-    'default_login' => [
-        'username' => env('DEFAULT_LOGIN_USERNAME', ''),
-        'password' => env('DEFAULT_LOGIN_PASSWORD', ''),
-    ],
 
     // ... existing configuration ...
 ];

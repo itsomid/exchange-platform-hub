@@ -37,7 +37,6 @@
                                 name="email"
                                 placeholder="شناسه کاربری"
                                 autocomplete="username"
-                                value="{{ $defaultUsername}}"
                                 required
                                 autofocus/>
                         </div>
@@ -52,7 +51,6 @@
                                        id="password"
                                        name="password"
                                        class="form-control"
-                                       value="{{ $defaultPassword}}"
                                        placeholder="***********"
                                        aria-describedby="password"/>
                                 <span class="input-group-text cursor-pointer">

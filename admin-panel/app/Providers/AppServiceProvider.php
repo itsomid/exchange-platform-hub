@@ -12,8 +12,10 @@ use App\Repositories\Interfaces\LockedBalanceRepositoryInterface;
 use App\Repositories\Interfaces\MarketRepositoryInterface;
 use App\Repositories\Interfaces\WalletRepositoryInterface;
 use App\Services\Socket\OriginGuardedPusherServer;
+use Illuminate\Cache\RedisStore;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -35,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Both apps read and write this store, so a planted entry must never turn into a PHP object.
+        Cache::extend('redis_plain', fn ($app, array $config) => Cache::repository(
+            (new RedisStore($app['redis'], $config['prefix'], $config['connection'], false))->setLockConnection($config['lock_connection'])
+        ));
+
         if (config('app.env') !== 'local') {
             URL::forceScheme('https');
         }

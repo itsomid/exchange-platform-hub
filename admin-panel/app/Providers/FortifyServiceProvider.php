@@ -9,8 +9,6 @@ use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\Admin;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -23,14 +21,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Fortify::loginView(function () {
-
-            $defaultUsername = App::environment('local') ? Config::get('auth.default_login.username') : '';
-            $defaultPassword = App::environment('local') ? Config::get('auth.default_login.password') : '';
-
-            return view('auth.login_cover', [
-                'defaultUsername' => $defaultUsername,
-                'defaultPassword' => $defaultPassword,
-            ]);
+            return view('auth.login_cover');
         });
 
         Fortify::twoFactorChallengeView(function () {

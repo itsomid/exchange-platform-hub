@@ -20,7 +20,7 @@ class BasicAuthMiddleware
         $sessionKey = 'basic_auth_time';
 
         // Bypass authentication in local environment (e.g. when developing on localhost)
-        if (app()->environment('local') || in_array($request->ip(), ['127.0.0.1', '::1']) || str_contains($request->getHost(), 'localhost')) {
+        if (app()->environment('local')) {
             return $next($request);
         }
         
@@ -65,10 +65,10 @@ class BasicAuthMiddleware
 
         // Decode the credentials
         $credentials = base64_decode(substr($authHeader, 6));
-        [$providedUsername, $providedPassword] = explode(':', $credentials, 2);
+        [$providedUsername, $providedPassword] = explode(':', $credentials, 2) + [1 => ''];
 
-        // Verify credentials
-        if ($providedUsername !== $config['username'] || $providedPassword !== $config['password']) {
+        // Verify credentials (an unset password never matches)
+        if (empty($config['password']) || ! hash_equals((string) $config['username'], $providedUsername) || ! hash_equals((string) $config['password'], $providedPassword)) {
             return $this->requestAuth($config['realm']);
         }
 

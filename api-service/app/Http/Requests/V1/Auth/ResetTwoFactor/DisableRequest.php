@@ -42,7 +42,7 @@ class DisableRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token' => ['required'],
+            'token' => ['required', 'string'],
             'email' => ['required', 'email'],
         ];
     }
