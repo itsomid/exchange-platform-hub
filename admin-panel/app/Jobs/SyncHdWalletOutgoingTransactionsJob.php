@@ -315,8 +315,18 @@ class SyncHdWalletOutgoingTransactionsJob implements ShouldQueue
             // the most recent transactions without a startblock filter. New transactions are
             // at the top of the result; the duplicate hash check handles skipping old ones.
             CurrencyChainEnum::TRC20 => $tronScanService->getOutgoingTransactions($currencySymbol, $address, null),
-            CurrencyChainEnum::ERC20 => $etherScanService->getOutgoingTransactions($currencySymbol, $address, null),
-            CurrencyChainEnum::BSC   => $etherScanService->getOutgoingTransactions($currencySymbol, $address, null, 56),
+            CurrencyChainEnum::ERC20,
+            CurrencyChainEnum::BSC,
+            CurrencyChainEnum::POLYGON,
+            CurrencyChainEnum::ARBITRUM,
+            CurrencyChainEnum::OPTIMISM,
+            CurrencyChainEnum::AVALANCHE,
+            CurrencyChainEnum::SONIC => $etherScanService->getOutgoingTransactions(
+                $currencySymbol,
+                $address,
+                null,
+                EtherScanService::chainIdFromEnum($chain)
+            ),
             // Blockchair fetches all tx hashes then calls detail endpoints per batch, so
             // passing afterBlock avoids redundant API calls for already-synced transactions.
             CurrencyChainEnum::BTC   => $blockchairService->getOutgoingTransactions('BTC', $address, $afterBlock),
@@ -334,8 +344,13 @@ class SyncHdWalletOutgoingTransactionsJob implements ShouldQueue
     {
         $symbol = match ($chain) {
             CurrencyChainEnum::TRC20 => 'TRX',
-            CurrencyChainEnum::ERC20 => 'ETH',
+            CurrencyChainEnum::ERC20,
+            CurrencyChainEnum::ARBITRUM,
+            CurrencyChainEnum::OPTIMISM => 'ETH',
             CurrencyChainEnum::BSC => 'BNB',
+            CurrencyChainEnum::POLYGON => 'POL',
+            CurrencyChainEnum::AVALANCHE => 'AVAX',
+            CurrencyChainEnum::SONIC => 'S',
             CurrencyChainEnum::BTC => 'BTC',
             CurrencyChainEnum::DOGE => 'DOGE',
             CurrencyChainEnum::LTC => 'LTC',

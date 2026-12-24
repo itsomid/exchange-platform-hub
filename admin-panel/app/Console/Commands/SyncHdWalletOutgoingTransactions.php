@@ -289,8 +289,18 @@ class SyncHdWalletOutgoingTransactions extends Command
     ): array {
         return match ($chain) {
             CurrencyChainEnum::TRC20 => $this->tronScanService->getOutgoingTransactions($currencySymbol, $address, $afterBlock),
-            CurrencyChainEnum::ERC20 => $this->etherScanService->getOutgoingTransactions($currencySymbol, $address, $afterBlock),
-            CurrencyChainEnum::BSC => $this->etherScanService->getOutgoingTransactions($currencySymbol, $address, $afterBlock, 56),
+            CurrencyChainEnum::ERC20,
+            CurrencyChainEnum::BSC,
+            CurrencyChainEnum::POLYGON,
+            CurrencyChainEnum::ARBITRUM,
+            CurrencyChainEnum::OPTIMISM,
+            CurrencyChainEnum::AVALANCHE,
+            CurrencyChainEnum::SONIC => $this->etherScanService->getOutgoingTransactions(
+                $currencySymbol,
+                $address,
+                $afterBlock,
+                EtherScanService::chainIdFromEnum($chain)
+            ),
             CurrencyChainEnum::BTC => $this->blockchairService->getOutgoingTransactions('BTC', $address, $afterBlock),
             CurrencyChainEnum::DOGE => $this->blockchairService->getOutgoingTransactions('DOGE', $address, $afterBlock),
             CurrencyChainEnum::LTC => $this->blockchairService->getOutgoingTransactions('LTC', $address, $afterBlock),
@@ -306,8 +316,13 @@ class SyncHdWalletOutgoingTransactions extends Command
     {
         $symbol = match ($chain) {
             CurrencyChainEnum::TRC20 => 'TRX',
-            CurrencyChainEnum::ERC20 => 'ETH',
+            CurrencyChainEnum::ERC20,
+            CurrencyChainEnum::ARBITRUM,
+            CurrencyChainEnum::OPTIMISM => 'ETH',
             CurrencyChainEnum::BSC => 'BNB',
+            CurrencyChainEnum::POLYGON => 'POL',
+            CurrencyChainEnum::AVALANCHE => 'AVAX',
+            CurrencyChainEnum::SONIC => 'S',
             CurrencyChainEnum::BTC => 'BTC',
             CurrencyChainEnum::DOGE => 'DOGE',
             CurrencyChainEnum::LTC => 'LTC',

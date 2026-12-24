@@ -1413,7 +1413,7 @@
 
                             if (result.success && result.data) {
                                 allResults.push(...(result.data.results || []));
-                                allErrors.push(...(result.data.errors || []));
+                                allErrors.push(...(result.data.errors || []).map(formatSweeperErrorEntry));
                                 if (result.data.summary) {
                                     lastSummary = result.data.summary;
                                 }
@@ -1422,7 +1422,11 @@
                                 if (result.walletInfo) {
                                     errMsg += ` (والت: ${result.walletInfo.name})`;
                                 }
-                                allErrors.push({ addressIndex: idx, error: errMsg });
+                                allErrors.push(formatSweeperErrorEntry({
+                                    addressIndex: idx,
+                                    error: errMsg,
+                                    details: result.details || null
+                                }));
                             }
                         } catch (fetchError) {
                             allErrors.push({
@@ -1548,7 +1552,7 @@
 
                     document.getElementById('sweepResultsTableBody').innerHTML = allRows.map((r, idx) => {
                         if (r._isError) {
-                            const errText = escapeHtml(r._errorMsg);
+                            const errText = escapeHtml(formatSweeperError(r));
                             return `
                                                         <tr class="table-danger">
                                                             <td>${idx + 1}</td>
@@ -1623,7 +1627,7 @@
                                                         <strong>ایندکس ${e.addressIndex}</strong>
                                                         <span class="badge bg-danger">خطا</span>
                                                     </div>
-                                                    <small>${escapeHtml(e.error || '')}</small>
+                                                    <small>${escapeHtml(formatSweeperError(e))}</small>
                                                 </div>
                                             `).join('');
                 }
@@ -2158,15 +2162,16 @@
 
                                 if (result.success && result.data) {
                                     allResults.push(...(result.data.results || []));
-                                    allErrors.push(...(result.data.errors || []));
+                                    allErrors.push(...(result.data.errors || []).map(formatSweeperErrorEntry));
                                     if (result.data.summary) {
                                         lastSummary = result.data.summary;
                                     }
                                 } else {
-                                    allErrors.push({
+                                    allErrors.push(formatSweeperErrorEntry({
                                         addressIndex: idx,
-                                        error: result.error || 'خطای ناشناخته'
-                                    });
+                                        error: result.error || 'خطای ناشناخته',
+                                        details: result.details || result.data || null
+                                    }));
                                 }
                             } catch (fetchError) {
                                 allErrors.push({
@@ -2344,7 +2349,7 @@
                                                         <strong>ایندکس ${e.addressIndex}</strong>
                                                         <span class="badge bg-danger">خطا</span>
                                                     </div>
-                                                    <small>${escapeHtml(e.error || '')}</small>
+                                                    <small>${escapeHtml(formatSweeperError(e))}</small>
                                                 </div>
                                             `).join('');
                 }
@@ -3211,6 +3216,36 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function formatSweeperError(err) {
+            if (!err) return 'خطای ناشناخته';
+            let msg = err.error || err._errorMsg || 'خطای ناشناخته';
+            const details = err.details;
+            if (!details) return msg;
+
+            let detailText = '';
+            if (typeof details === 'string') {
+                detailText = details;
+            } else if (Array.isArray(details)) {
+                detailText = details.map(item => typeof item === 'string' ? item : JSON.stringify(item)).join(' | ');
+            } else if (typeof details === 'object') {
+                detailText = Object.entries(details)
+                    .map(([key, value]) => `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`)
+                    .join(' | ');
+            }
+
+            if (detailText && !String(msg).includes(detailText)) {
+                msg += ` — ${detailText}`;
+            }
+            return msg;
+        }
+
+        function formatSweeperErrorEntry(err) {
+            return {
+                ...err,
+                error: formatSweeperError(err),
+            };
         }
     </script>
 @endpush

@@ -462,6 +462,7 @@ class HdWalletIndexReportController extends Controller
                 return response()->json([
                     'success' => false,
                     'error' => $errorMessage,
+                    'details' => $response->json('details'),
                     'walletInfo' => $response->json('walletInfo'),
                 ], $response->status());
             }
@@ -581,6 +582,7 @@ class HdWalletIndexReportController extends Controller
                 return response()->json([
                     'success' => false,
                     'error' => $errorMessage,
+                    'details' => $responseData['details'] ?? null,
                     'data' => $responseData['data'] ?? null,
                     'walletInfo' => $responseData['walletInfo'] ?? null,
                 ], $response->status());
