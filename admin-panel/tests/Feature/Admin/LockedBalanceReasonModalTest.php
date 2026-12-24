@@ -33,7 +33,7 @@ class LockedBalanceReasonModalTest extends TestCase
 
     public function test_inquiry_page_explains_each_locked_portion_and_links_to_that_asset(): void
     {
-        $admin = $this->admin(['user.index', 'wallet']);
+        $admin = $this->admin(['user.inquiry', 'wallet']);
         $wallet = $this->wallet($this->user, 'USDT', '2500', '1018.91399238');
         $other = $this->wallet($this->user, 'BTC', '2', '0.5');
 

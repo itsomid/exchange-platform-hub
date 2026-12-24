@@ -239,6 +239,24 @@ class BotCanceledReasonTest extends TestCase
         $this->assertSame(BotSellOrder::CANCEL_ADMIN_CURRENCY, $result['kind']);
         $this->assertStringContainsString('delisted', $lines);
         $this->assertStringContainsString('بدون ارتباط با صرافی مرجع', $lines);
+        $this->assertStringContainsString('ضرر را صرافی متقبل می‌شود', $lines);
+    }
+
+    public function test_currency_cancel_explains_a_loss_taken_from_the_user(): void
+    {
+        $run = $this->currencyCancellation();
+        $run->deduct_loss = true;
+        $sell = $this->sell(['status' => 'CANCELED', 'cancel_reason' => BotSellOrder::CANCEL_ADMIN_CURRENCY]);
+        $sell->setRelation('settlement', null);
+        $sell->setRelation('currencyCancellation', $run);
+
+        $result = BotCanceledReason::forSellOrder(
+            $sell,
+            $this->execution(['status' => 'CLOSED']),
+            $this->order(['status' => 'CANCELED']),
+        );
+
+        $this->assertStringContainsString('ضرر از پول برگشتی کاربر کسر می‌شود', implode("\n", $result['lines']));
     }
 
     public function test_closed_execution_after_currency_cancel_shows_the_run(): void

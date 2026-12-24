@@ -441,3 +441,80 @@ it('forecasts the price at which each waiting tier gets a slot or fits under the
         ->and($m[30]['price_ceiling'])->toBe(0)
         ->and($m[75]['total'])->toBe(4);
 });
+
+it('keeps a new buy\'s tiers within max − reserve so market buys still get a slot', function () {
+    wtFakeBinance('130', [wtOpenOrder('9999')], maxNumOrders: 12); // 12 − 10 reserve − 1 open = 1 free slot
+    $execution = wtExecution(wtCurrency(), [
+        ['trigger' => 20, 'share' => 40],
+        ['trigger' => 50, 'share' => 30],
+        ['trigger' => 80, 'share' => 30],
+    ]);
+
+    (new OpenSellOrdersJob($execution->id))->handle(new TargetCollapseService(), $this->fake);
+
+    $tiers = BotSellOrder::where('bot_buy_execution_id', $execution->id)->orderBy('id')->get();
+    expect($execution->fresh()->status)->toBe(BotBuyExecution::STATUS_BOUGHT)
+        ->and($this->fake->limitSells)->toHaveCount(1)
+        ->and((float) $this->fake->limitSells[0]['price'])->toBe(120.0)
+        ->and($tiers[0]->placement_status)->toBe(BotSellOrder::PLACEMENT_PLACED)
+        ->and($tiers[1]->placement_status)->toBe(BotSellOrder::PLACEMENT_WAITING)
+        ->and($tiers[1]->waiting_reason)->toBe(BotSellOrder::WAITING_ORDER_LIMIT)
+        ->and($tiers[1]->last_placement_error)->toBe('MAX_NUM_ORDERS: no free Binance open-order slot (open 2 of 12, reserve 10)')
+        ->and($tiers[2]->waiting_reason)->toBe(BotSellOrder::WAITING_ORDER_LIMIT);
+});
+
+it('gives the reserve back on a coin over max − reserve, farthest untouched orders first', function () {
+    $execution = wtExecution(wtCurrency());
+    $partial = wtPlacedTier($execution, '450', '5000'); // 550, partly filled: never canceled
+    $far     = wtPlacedTier($execution, '400', '5001'); // 500
+    $near    = wtPlacedTier($execution, '20', '5002');  // 120
+    wtWaitingTier($execution, '420', reason: BotSellOrder::WAITING_ORDER_LIMIT); // 520
+    wtFakeBinance('300', [wtOpenOrder('5000', '1'), wtOpenOrder('5001'), wtOpenOrder('5002')], maxNumOrders: 12); // 3 open, capacity 2
+    Cache::put('market:price:IOSTUSDT', '300');
+    $this->fake->setStatus('5001', new \App\Services\Bot\ReferenceExchange\ExchangeOrderResult('5001', \App\Services\Bot\ReferenceExchange\ExchangeOrderStatus::CANCELED));
+
+    $this->artisan('bot:place-waiting-sells')->assertSuccessful();
+
+    expect($this->fake->cancels)->toHaveCount(1)
+        ->and($this->fake->cancels[0]['exchangeOrderId'])->toBe('5001')
+        ->and($far->fresh()->placement_status)->toBe(BotSellOrder::PLACEMENT_WAITING)
+        ->and($far->fresh()->waiting_reason)->toBe(BotSellOrder::WAITING_ORDER_LIMIT)
+        ->and($far->fresh()->exchange_order_id)->toBeNull()
+        ->and($partial->fresh()->placement_status)->toBe(BotSellOrder::PLACEMENT_PLACED)
+        ->and($near->fresh()->placement_status)->toBe(BotSellOrder::PLACEMENT_PLACED)
+        ->and(app(WaitingSellTiersService::class)->lastRun()['totals']['trimmed'])->toBe(1);
+});
+
+it('trims a coin back to max − reserve on admin request', function () {
+    config(['smart-bot.internal_admin_token' => 'secret']);
+    $currency  = wtCurrency();
+    $execution = wtExecution($currency);
+    $far       = wtPlacedTier($execution, '400', '5001');
+    wtPlacedTier($execution, '20', '5002');
+    wtFakeBinance('300', [wtOpenOrder('5001'), wtOpenOrder('5002'), wtOpenOrder('9999')], maxNumOrders: 12);
+    $this->fake->setStatus('5001', new \App\Services\Bot\ReferenceExchange\ExchangeOrderResult('5001', \App\Services\Bot\ReferenceExchange\ExchangeOrderStatus::CANCELED));
+
+    $this->postJson('/api/internal/bot-admin/waiting-sells/currencies/'.$currency->id.'/trim', [], ['X-Internal-Token' => 'secret'])
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('summary.excess', 1)
+        ->assertJsonPath('summary.freed', 1);
+
+    expect($this->fake->cancels)->toHaveCount(1)
+        ->and($far->fresh()->placement_status)->toBe(BotSellOrder::PLACEMENT_WAITING);
+});
+
+it('cancels nothing on admin trim request when the coin is within max − reserve', function () {
+    config(['smart-bot.internal_admin_token' => 'secret']);
+    $currency  = wtCurrency();
+    $execution = wtExecution($currency);
+    $far       = wtPlacedTier($execution, '400', '5001');
+    wtFakeBinance('300', [wtOpenOrder('5001'), wtOpenOrder('9999')], maxNumOrders: 12);
+
+    $this->postJson('/api/internal/bot-admin/waiting-sells/currencies/'.$currency->id.'/trim', [], ['X-Internal-Token' => 'secret'])
+        ->assertOk()
+        ->assertJsonPath('summary.excess', 0);
+
+    expect($this->fake->cancels)->toBeEmpty()
+        ->and($far->fresh()->placement_status)->toBe(BotSellOrder::PLACEMENT_PLACED);
+});

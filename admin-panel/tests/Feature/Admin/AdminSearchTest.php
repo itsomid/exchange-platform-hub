@@ -52,13 +52,28 @@ class AdminSearchTest extends TestCase
 
         $this->assertContains('users', $ids);
         $this->assertContains('blocked-users', $ids);
-        $this->assertContains('inquiry', $ids);
+        $this->assertNotContains('inquiry', $ids);
         $this->assertContains('markets', $ids);
         $this->assertContains('ref-binance', $ids);
         $this->assertNotContains('currencies', $ids);
         $this->assertNotContains('otc-orders', $ids);
         $this->assertNotContains('deposits', $ids);
         $this->assertSame(route('admin.user.index'), $users['url']);
+    }
+
+    public function test_inquiry_permission_reveals_the_inquiry_page(): void
+    {
+        $admin = Admin::factory()->create();
+        $admin->setAttribute('avatar', null);
+        Permission::findOrCreate('user.inquiry', 'admin');
+        $admin->givePermissionTo('user.inquiry');
+
+        $items = $this->catalog($this->as($admin)->get(route('admin.profile.edit')));
+        $ids = array_column($items, 'id');
+
+        $this->assertContains('inquiry', $ids);
+        $this->assertNotContains('users', $ids);
+        $this->assertNotContains('blocked-users', $ids);
     }
 
     public function test_a_locked_panel_only_offers_account_pages(): void
