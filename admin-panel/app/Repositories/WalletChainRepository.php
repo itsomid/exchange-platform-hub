@@ -20,11 +20,4 @@ class WalletChainRepository implements WalletChainRepositoryInterface
                 ]
             );
     }
-
-    public function savePublicKey(int $walletChainId, string $publicKey): void
-    {
-        WalletChain::query()
-            ->where('id', $walletChainId)
-            ->update(['address' => $publicKey]);
-    }
 }

@@ -11,7 +11,6 @@ use App\Models\Currency;
 use App\Models\CurrencyChain;
 use App\Models\User;
 use App\Models\Wallet;
-use App\Models\WalletChain;
 use App\Services\Transaction\TransactionService;
 use App\Services\Wallet\CheckWalletService;
 use App\Services\Wallet\DTO\CheckWallet\CheckUserDepositRequestDTO;
@@ -307,15 +306,6 @@ class WalletController extends Controller
         return redirect()->back()->with('success', 'موجودی کاربر با موفقیت بروزسانی شد.');
     }
 
-    public function updateExchangeWalletChain(WalletChain $walletChain, Request $request)
-    {
-        $walletChain->address = $request->address;
-        $walletChain->save();
-
-        Toast::message('آدرس با موفقیت به روز شد.')->success()->notify();
-        return redirect()->back();
-    }
-
     public function generateAddressFromHdWallet(Request $request, WalletService $walletService)
     {
         try {
@@ -357,16 +347,6 @@ class WalletController extends Controller
                 'message' => 'خطای سیستمی رخ داده است.'
             ], 500);
         }
-    }
-
-    public function createExchangeWalletChain(Wallet $wallet, $chainName, Request $request)
-    {
-        $walletChains = $wallet->walletChains()->create([
-            'address' => $request->address,
-            'currency_chain' => $chainName,
-        ]);
-        Toast::message('آدرس با موفقیت به روز شد.')->success()->notify();
-        return redirect()->back();
     }
 
     public function refresh(User $user, Wallet $wallet)

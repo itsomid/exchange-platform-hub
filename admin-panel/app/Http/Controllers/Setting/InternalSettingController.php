@@ -6,19 +6,16 @@ use App\Data\PermissionList;
 use App\Functions\FlashMessages\Toast;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
-use App\Repositories\Interfaces\WalletRepositoryInterface;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Permission;
 
 class InternalSettingController extends Controller
 {
-    protected WalletRepositoryInterface $walletRepository;
     protected $exchangeUserId;
 
-    public function __construct(WalletRepositoryInterface $walletRepository)
+    public function __construct()
     {
         $this->exchangeUserId = config('bitexroom.user_id', 1);
-        $this->walletRepository = $walletRepository;
     }
     public function index()
     {
@@ -41,8 +38,6 @@ class InternalSettingController extends Controller
         $withdrawalEnabled = Setting::where('key', 'withdrawal_enabled')->first();
         $depositEnabled = Setting::where('key', 'deposit_enabled')->first();
 
-        $exchangeWalletChains = $this->walletRepository->getExchangeAllWalletChains();
-
         return view('dashboard.setting.internal.index', [
             'last3permissions' => $last3permissions,
             'otcBuyFee' => $otcBuyFee,
@@ -61,7 +56,6 @@ class InternalSettingController extends Controller
             'otcTradingEnabled' => $otcTradingEnabled,
             'withdrawalEnabled' => $withdrawalEnabled,
             'depositEnabled' => $depositEnabled,
-            'exchangeWalletChains' => $exchangeWalletChains,
 
         ]);
     }

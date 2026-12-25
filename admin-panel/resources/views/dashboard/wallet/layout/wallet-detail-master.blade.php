@@ -50,7 +50,7 @@
             @if ($wallet->walletChains->isNotEmpty())
 
                 @foreach ($wallet->walletChains as $walletChain)
-                    @if ($wallet->user_id !== 1)
+                    @if ($walletChain->address)
                         <div class="d-flex align-items-center my-1">
                             <a href="javascript:void(0);" class="mx-1 copy-btn" data-copy-text="{{ $walletChain->address }}"
                                 title="کپی آدرس">
@@ -63,7 +63,6 @@
                                 <span class="me-2">({{ $walletChain->currency_chain }})</span>
                             </a>
                         </div>
-                    @else
                     @endif
                 @endforeach
 
@@ -114,55 +113,6 @@
         </div>
     </div>
 
-    @if ($wallet->user_id === 1)
-
-        <div class="card mb-3">
-            <div class="card-body">
-                @foreach ($wallet->currency->chains as $chain)
-                    {{-- {{$wallet->walletChains}} --}}
-                    @php
-                        $walletChain = $wallet->walletChains
-                            ? $wallet->walletChains->where('currency_chain', $chain->chain)->first()
-                            : null;
-                    @endphp
-                    @if ($walletChain)
-                        <form action="{{ route('admin.wallet.update-chain-address', ['wallet_chain' => $walletChain]) }}" method="post">
-                            @csrf
-                            <div class="row mb-3">
-                                <div class="col-md-5">
-                                    <div class="input-group col-5">
-                                        <button type="submit" class="btn btn-outline-success">تغییر</button>
-                                        <input type="text" class="form-control font-number" name="address"
-                                            value="{{ $walletChain->address }}">
-                                        <span class="input-group-text">{{ $chain->chain_name }} </span>
-                                    </div>
-                                </div>
-
-                            </div>
-
-                        </form>
-                    @else
-                        <form
-                            action="{{ route('admin.wallet.create-chain-address', ['wallet' => $wallet, 'chain_name' => $chain->chain]) }}"
-                            method="post">
-                            @csrf
-                            <div class="row mb-3">
-                                <div class="col-md-5">
-                                    <div class="input-group col-5">
-                                        <button type="submit" class="btn btn-outline-primary">ایجاد آدرس</button>
-                                        <input type="text" class="form-control font-number" name="address" value="">
-                                        <span class="input-group-text">{{ $chain->chain_name }} </span>
-                                    </div>
-                                </div>
-
-                            </div>
-
-                        </form>
-                    @endif
-                @endforeach
-            </div>
-        </div>
-    @endif
     <div class="row">
         <div class="col-md-3 col-sm-6">
             <div class="card card-border-shadow-success h-100">
