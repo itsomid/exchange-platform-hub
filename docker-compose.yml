@@ -43,6 +43,7 @@ services:
         - GID=${GID:-1000}
         - USER=${USER:-laraveluser}
     container_name: php-admin
+    restart: unless-stopped
     volumes:
       - "./admin-panel:/var/www/html:delegated"
       - "./env/admin_panel.env:/var/www/html/.env"
@@ -120,6 +121,7 @@ services:
         - GID=${GID:-1000}
         - USER=${USER:-laraveluser}
     container_name: admin-cron
+    restart: unless-stopped
     volumes:
       - ./admin-panel:/var/www/html:delegated
       - ./env/admin_panel.env:/var/www/html/.env
@@ -139,6 +141,7 @@ services:
         - GID=${GID:-1000}
         - USER=${USER:-laraveluser}
     container_name: api-cron
+    restart: unless-stopped
     volumes:
       - "./api-service:/var/www/html:delegated"
       - "./env/api_service.env:/var/www/html/.env"
@@ -185,6 +188,7 @@ services:
         - GID=${GID:-1000}
         - USER=${USER:-laraveluser}
     container_name: api-queue
+    restart: unless-stopped
     volumes:
       - "./api-service:/var/www/html:delegated"
       - "./env/api_service.env:/var/www/html/.env"
