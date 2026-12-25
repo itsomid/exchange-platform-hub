@@ -1,6 +1,7 @@
 @extends('dashboard.layout.master')
 @section('title', 'مدیریت واریزی ها')
 @section('vendor-style')
+    @vite(['resources/assets/vendor/libs/select2/select2.scss'])
     <style>
         .deposit-price-btn { animation: depositPriceBlink 1.1s ease-in-out infinite; }
         .deposit-price-btn:hover, .deposit-price-btn:focus { animation: none; }
@@ -682,6 +683,7 @@
 
 @endsection
 @section('vendor-script')
+    @parent
     <script>
         $(document).ready(function() {
             $('[data-bs-toggle="tooltip"]').tooltip();
