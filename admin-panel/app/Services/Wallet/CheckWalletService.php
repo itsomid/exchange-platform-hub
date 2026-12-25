@@ -79,6 +79,10 @@ class CheckWalletService
                 if (Deposit::where('transaction_hash', $transaction->getTransactionHash())->exists()) {
                     continue;
                 }
+                // Wait for the confirmations: an unconfirmed transaction can still be cancelled by its sender
+                if (!in_array($transaction->getStatus(), ['confirmed', 'credited'], true)) {
+                    continue;
+                }
                 $transactionHash = $transaction->getTransactionHash();
                 try {
                     DB::beginTransaction();
@@ -192,6 +196,10 @@ class CheckWalletService
 
         foreach ($transactions as $transaction) {
             if (Deposit::where('transaction_hash', $transaction->getTransactionHash())->exists()) {
+                continue;
+            }
+            // Wait for the confirmations: an unconfirmed transaction can still be cancelled by its sender
+            if (!in_array($transaction->getStatus(), ['confirmed', 'credited'], true)) {
                 continue;
             }
             $transactionHash = $transaction->getTransactionHash();
