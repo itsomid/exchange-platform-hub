@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Admin;
 use App\Models\User;
 use App\Repositories\ExchangeRepository;
 use App\Repositories\LockedBalanceRepository;
@@ -54,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
         });
         // Pulse's own gate allows everyone in local; deny by default so only the Spatie permission grants access.
         Gate::define('viewPulse', fn () => false);
+        Gate::define('security-settings', fn (Admin $admin) => $admin->hasRole('super_admin'));
         // Pulse data is recorded by api-service, so its user ids belong to App\Models\User, not Admin.
         Pulse::users(fn ($ids) => User::whereIn('id', $ids)->get()->map(fn (User $user) => [
             'id' => $user->id,
@@ -67,16 +69,22 @@ class AppServiceProvider extends ServiceProvider
             ['dashboard.layout.sidebar', 'dashboard.layout.navbar', 'dashboard.layout.security_banner'],
             function ($view) {
                 $admin = Auth::guard('admin')->user();
-                $requiresTwoFactor = (bool) $admin?->mustSetUpTwoFactor();
-                $passwordDeadline = $admin?->passwordChangeDeadline();
+                $securityResetPasswordPending = (bool) $admin?->securityResetPasswordPending();
+                $securityResetTwoFactorPending = (bool) $admin?->securityResetTwoFactorPending();
+                $securityResetLock = $securityResetPasswordPending || $securityResetTwoFactorPending;
+                $requiresTwoFactor = ! $securityResetLock && (bool) $admin?->mustSetUpTwoFactor();
+                $passwordDeadline = $securityResetLock ? null : $admin?->passwordChangeDeadline();
                 $passwordOverdue = (bool) $passwordDeadline?->isPast();
 
                 $view->with([
                     'requiresTwoFactor' => $requiresTwoFactor,
                     'passwordDeadline' => $passwordDeadline,
                     'passwordOverdue' => $passwordOverdue,
+                    'securityResetPasswordPending' => $securityResetPasswordPending,
+                    'securityResetTwoFactorPending' => $securityResetTwoFactorPending,
+                    'securityResetLock' => $securityResetLock,
                     // Panel is locked down to the profile pages
-                    'panelLocked' => $requiresTwoFactor || $passwordOverdue,
+                    'panelLocked' => $requiresTwoFactor || $passwordOverdue || $securityResetLock,
                 ]);
             }
         );

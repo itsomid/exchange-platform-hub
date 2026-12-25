@@ -16,7 +16,7 @@ class ViewPulse
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (Auth::check() && ! Auth::user()->mustSetUpTwoFactor() && ! Auth::user()->passwordChangeOverdue() && Auth::user()->can('viewPulse')) {
+        if (Auth::check() && ! Auth::user()->mustSetUpTwoFactor() && ! Auth::user()->passwordChangeOverdue() && ! Auth::user()->mustCompleteSecurityReset() && Auth::user()->can('viewPulse')) {
             return $next($request);
         }
 

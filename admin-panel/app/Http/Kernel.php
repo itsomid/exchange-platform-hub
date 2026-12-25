@@ -74,5 +74,6 @@ class Kernel extends HttpKernel
         'view-logs' => ViewLogs::class,
         'admin.2fa' => AdminTwoFactorAuth::class,
         'admin.password' => \App\Http\Middleware\AdminPasswordExpiry::class,
+        'admin.security-reset' => \App\Http\Middleware\AdminSecurityReset::class,
     ];
 }

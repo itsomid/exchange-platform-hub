@@ -63,6 +63,11 @@ class ProfileController extends Controller
         $admin->changePassword($request->password);
 
         Toast::message('رمز عبور شما با موفقیت تغییر کرد.')->success()->notify();
+
+        if ($admin->fresh()->securityResetTwoFactorPending()) {
+            return redirect()->route('admin.profile.2fa.edit');
+        }
+
         return redirect()->back();
     }
 

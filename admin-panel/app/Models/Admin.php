@@ -24,9 +24,9 @@ class Admin extends Authenticatable
 
     protected $fillable = ['mobile', 'email', 'first_name', 'last_name', 'password', 'gender', 'instagram', 'telegram', 'whatsapp'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
-    protected $casts = ['email_verified_at' => 'datetime', 'two_factor_confirmed_at' => 'datetime', 'password_changed_at' => 'datetime', 'password_change_deadline_at' => 'datetime', 'password' => 'hashed'];
+    protected $casts = ['email_verified_at' => 'datetime', 'two_factor_confirmed_at' => 'datetime', 'password_changed_at' => 'datetime', 'password_change_deadline_at' => 'datetime', 'force_security_reset_at' => 'datetime', 'password' => 'hashed'];
 
     //-----------------------------------------------------------------------------------------------------//
     //---------------------------------------------    #Boot  ---------------------------------------------//
@@ -200,6 +200,41 @@ class Admin extends Authenticatable
     public function twoFAPending(): bool
     {
         return ! is_null($this->two_factor_secret) && is_null($this->two_factor_confirmed_at);
+    }
+
+    public function mustCompleteSecurityReset(): bool
+    {
+        return ! is_null($this->force_security_reset_at);
+    }
+
+    public function securityResetPasswordPending(): bool
+    {
+        if (! $this->mustCompleteSecurityReset()) {
+            return false;
+        }
+
+        return is_null($this->password_changed_at)
+            || $this->password_changed_at->lt($this->force_security_reset_at);
+    }
+
+    public function securityResetTwoFactorPending(): bool
+    {
+        return $this->mustCompleteSecurityReset()
+            && ! $this->securityResetPasswordPending()
+            && ! $this->twoFAStatus();
+    }
+
+    public function completeSecurityResetIfReady(): void
+    {
+        if (! $this->mustCompleteSecurityReset()) {
+            return;
+        }
+
+        if ($this->securityResetPasswordPending() || ! $this->twoFAStatus()) {
+            return;
+        }
+
+        $this->forceFill(['force_security_reset_at' => null])->save();
     }
     public function status()
     {

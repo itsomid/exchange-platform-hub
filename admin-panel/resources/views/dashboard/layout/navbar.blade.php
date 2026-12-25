@@ -173,6 +173,7 @@
                             <span class="admin-topbar__user-sub">{{ $admin->mobile }}</span>
                         </span>
                     </li>
+                    @if (empty($securityResetLock))
                     <li>
                         <a class="dropdown-item admin-topbar__menu-link" href="{{ route('admin.profile.edit') }}">
                             <i class="fa-regular fa-user"></i>
@@ -186,6 +187,21 @@
                             <span>تغییر آواتار</span>
                         </a>
                     </li>
+                    @elseif (!empty($securityResetPasswordPending))
+                    <li>
+                        <a class="dropdown-item admin-topbar__menu-link" href="{{ route('admin.profile.password.edit') }}">
+                            <i class="fa-regular fa-lock"></i>
+                            <span>تغییر گذرواژه</span>
+                        </a>
+                    </li>
+                    @else
+                    <li>
+                        <a class="dropdown-item admin-topbar__menu-link" href="{{ route('admin.profile.2fa.edit') }}">
+                            <i class="fa-brands fa-google"></i>
+                            <span>فعال‌سازی دوباره 2FA</span>
+                        </a>
+                    </li>
+                    @endif
                     <li class="admin-topbar__menu-sep" aria-hidden="true"></li>
                     <li>
                         <form action="{{ route('logout') }}" method="post" class="admin-topbar__menu-form">

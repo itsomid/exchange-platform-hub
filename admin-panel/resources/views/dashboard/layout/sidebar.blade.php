@@ -14,7 +14,26 @@
     <div class="menu-inner-shadow"></div>
 
     <ul class="menu-inner py-1">
-        @if ($panelLocked)
+        @if (!empty($securityResetLock))
+            <li class="menu-header small text-uppercase">
+                <span class="menu-header-text">بازنشانی امنیتی</span>
+            </li>
+            @if (!empty($securityResetPasswordPending))
+                <li class="menu-item @if (request()->routeIs('admin.profile.password.*')) active @endif">
+                    <a href="{{ route('admin.profile.password.edit') }}" class="menu-link">
+                        <i class="menu-icon fa-regular fa-lock-alt fa-sm"></i>
+                        <div>تغییر گذرواژه</div>
+                    </a>
+                </li>
+            @else
+                <li class="menu-item @if (request()->routeIs('admin.profile.2fa.edit')) active @endif">
+                    <a href="{{ route('admin.profile.2fa.edit') }}" class="menu-link">
+                        <i class="menu-icon fa-brands fa-google fa-sm"></i>
+                        <div>فعال‌سازی دوباره 2FA</div>
+                    </a>
+                </li>
+            @endif
+        @elseif ($panelLocked)
             <li class="menu-header small text-uppercase">
                 <span class="menu-header-text">حساب کاربری</span>
             </li>
@@ -562,7 +581,7 @@
                 </li>
             @endcan
 
-            @canany(['setting.int.index', 'setting.ext.index'])
+            @canany(['setting.int.index', 'setting.ext.index', 'security-settings'])
                 <li class="menu-header small text-uppercase">
                     <span class="menu-header-text">مدیریت سیستم</span>
                 </li>
@@ -615,14 +634,16 @@
                                     <div>تنظیمات داخلی</div>
                                 </a>
                             </li>
-                            <li class="menu-item  @if (request()->is('admin/security-settings*')) active @endif">
-                                <a href="{{ route('admin.security-settings.index') }}" class="menu-link">
-                                    <div>تنظیمات امنیتی</div>
-                                </a>
-                            </li>
                             <li class="menu-item  @if (request()->is('admin/docker*')) active @endif">
                                 <a href="{{ route('admin.docker.index') }}" class="menu-link">
                                     <div>مدیریت کانتینرهای داکر</div>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('security-settings')
+                            <li class="menu-item  @if (request()->is('admin/security-settings*')) active @endif">
+                                <a href="{{ route('admin.security-settings.index') }}" class="menu-link">
+                                    <div>تنظیمات امنیتی</div>
                                 </a>
                             </li>
                         @endcan

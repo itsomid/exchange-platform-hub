@@ -1,6 +1,34 @@
-@if ($requiresTwoFactor || $passwordDeadline)
+@if (!empty($securityResetLock) || $requiresTwoFactor || $passwordDeadline)
     {{-- Same container as the page content, so the banners line up with the navbar and the cards. --}}
     <div class="{{ $container ?? 'container-fluid' }} container-p-y pb-0">
+        @if (!empty($securityResetLock))
+            <div class="security-banner security-banner--danger twofa-banner" role="alert">
+                <div class="security-banner__icon">
+                    <i class="fa-solid fa-user-lock"></i>
+                </div>
+                <div class="security-banner__text">
+                    @if (!empty($securityResetPasswordPending))
+                        <strong>بازنشانی امنیتی پنل فعال است</strong>
+                        <span>ابتدا گذرواژه خود را تغییر دهید. تا وقتی گذرواژه و 2FA دوباره ست نشوند هیچ بخشی از پنل باز نمی‌شود.</span>
+                    @else
+                        <strong>گذرواژه تغییر کرد؛ حالا 2FA را دوباره فعال کنید</strong>
+                        <span>برای بازگشت به پنل باید احراز هویت دو مرحله‌ای را از نو ست کنید.</span>
+                    @endif
+                </div>
+                @if (!empty($securityResetPasswordPending) && ! request()->routeIs('admin.profile.password.edit'))
+                    <a href="{{ route('admin.profile.password.edit') }}" class="btn btn-sm security-banner__btn">
+                        <i class="fa-regular fa-lock-keyhole me-1"></i>
+                        تغییر گذرواژه
+                    </a>
+                @elseif (!empty($securityResetTwoFactorPending) && ! request()->routeIs('admin.profile.2fa.edit'))
+                    <a href="{{ route('admin.profile.2fa.edit') }}" class="btn btn-sm security-banner__btn">
+                        <i class="fa-regular fa-lock-keyhole me-1"></i>
+                        فعال‌سازی 2FA
+                    </a>
+                @endif
+            </div>
+        @endif
+
         @if ($requiresTwoFactor)
             <div class="security-banner twofa-banner" role="alert">
                 <div class="security-banner__icon">

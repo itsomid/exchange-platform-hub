@@ -338,8 +338,9 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
     Route::get('/external-settings', [ExternalSettingController::class, 'index'])->name('external-setting.index')->can('setting.ext.index');
     Route::post('/external-settings/update-ref-address', [ExternalSettingController::class, 'updateRefAddress'])->name('setting.ext.update-ref-address')->can('setting.ext.index');
 
-    Route::get('/security-settings', [SecuritySettingsController::class, 'index'])->name('security-settings.index')->can('setting.int.index');
-    Route::post('/security-settings/revoke-idle-sessions', [SecuritySettingsController::class, 'revokeIdleSessions'])->name('security-settings.revoke-idle-sessions')->can('setting.int.index');
+    Route::get('/security-settings', [SecuritySettingsController::class, 'index'])->name('security-settings.index')->can('security-settings');
+    Route::post('/security-settings/revoke-idle-sessions', [SecuritySettingsController::class, 'revokeIdleSessions'])->name('security-settings.revoke-idle-sessions')->can('security-settings');
+    Route::post('/security-settings/force-admin-credential-reset', [SecuritySettingsController::class, 'forceAdminCredentialReset'])->name('security-settings.force-admin-credential-reset')->can('security-settings');
 
     Route::get('/docker', [DockerController::class, 'index'])->name('docker.index')->can('setting.int.index');
     Route::post('/docker/restart-exchange-listen', [DockerController::class, 'restartExchangeListen'])->name('docker.restart-exchange-listen')->can('setting.int.index');
@@ -373,11 +374,10 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
         Route::post('{wallet}/block-balance', [WalletController::class, 'blockBalance'])->name('wallet.block-balance')->can('wallet');
         Route::get('{wallet}/user/{user}/unblock-balance', [WalletController::class, 'unblockBalanceForm'])->name('wallet.unblock-balance.form')->can('wallet');
         Route::post('{wallet}/unblock-balance', [WalletController::class, 'unblockBalance'])->name('wallet.unblock-balance')->can('wallet');
-        Route::post('{wallet}/create-chain-address/{chain_name}', [WalletController::class, 'createExchangeWalletChain'])->name('wallet.create-chain-address');
-        Route::post('update-chain-address/{wallet_chain}', [WalletController::class, 'updateExchangeWalletChain'])->name('wallet.update-chain-address');
         Route::get('{user}/{wallet}/refresh', [WalletController::class, 'refresh'])->name('wallet.refresh');
         Route::get('{user}/chain/{walletChain}/refresh', [WalletController::class, 'refreshByChain'])->name('wallet.refresh-by-chain');
         Route::post('generate-address', [WalletController::class, 'generateAddressFromHdWallet'])->name('wallet.generate-address')->can('wallet');
+        Route::post('refresh-hot-wallet-addresses', [WalletController::class, 'refreshHotWalletAddresses'])->name('wallet.refresh-hot-wallet-addresses')->can('wallet');
         Route::post('create-wallet-chains', [WalletController::class, 'createWalletChains'])->name('wallet.create-chains')->can('wallet');
     });
 

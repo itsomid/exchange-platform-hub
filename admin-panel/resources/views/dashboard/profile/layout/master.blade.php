@@ -66,7 +66,9 @@
         <!-- User Content -->
         <div class="col-xl-8 col-lg-7 col-md-7 order-0 order-md-1">
             <!-- User Pills -->
+            @php($resetAdmin = auth('admin')->user())
             <ul class="nav nav-pills flex-column flex-md-row mb-4">
+                @unless ($resetAdmin?->mustCompleteSecurityReset())
                 <li class="nav-item">
                     <a class="nav-link @if(request()->route()->getName() == 'admin.profile.edit') active @endif"
                        href="{{route('admin.profile.edit')}}">
@@ -74,6 +76,8 @@
                         اطلاعات کاربری
                     </a>
                 </li>
+                @endunless
+                @if (!$resetAdmin?->mustCompleteSecurityReset() || $resetAdmin->securityResetPasswordPending())
                 <li class="nav-item">
                     <a class="nav-link @if(request()->route()->getName() == 'admin.profile.password.edit') active @endif"
                        href="{{route('admin.profile.password.edit')}}">
@@ -81,6 +85,8 @@
                         ویرایش گذرواژه
                     </a>
                 </li>
+                @endif
+                @if (!$resetAdmin?->mustCompleteSecurityReset() || $resetAdmin->securityResetTwoFactorPending())
                 <li class="nav-item">
                     <a class="nav-link @if(request()->route()->getName() == 'admin.profile.2fa.edit') active @endif"
                        href="{{route('admin.profile.2fa.edit')}}">
@@ -88,6 +94,7 @@
                         احراز هویت دو مرحله ای
                     </a>
                 </li>
+                @endif
             </ul>
             <!--/ User Pills -->
             @yield('profile-body')
