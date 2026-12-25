@@ -54,6 +54,7 @@ use App\Http\Controllers\ApiSystem\ApiSystemTokenController;
 use App\Http\Controllers\Report\AdminActivityController;
 use App\Http\Controllers\Report\HdWalletIndexReportController;
 use App\Http\Controllers\Report\HdWalletCurrencyController;
+use App\Http\Controllers\Wallet\HdWalletImportController;
 use App\Http\Controllers\Report\SweeperTransactionLogController;
 use App\Http\Controllers\Admin\Bot\BotSettingsController;
 use App\Http\Controllers\Admin\Bot\BotSignalController;use App\Http\Controllers\Admin\Bot\BotOrderController;
@@ -399,6 +400,9 @@ Route::middleware(['admin.2fa', 'admin.password'])->group(function () {
         Route::post('currencies/create', [HdWalletCurrencyController::class, 'create'])->name('hd-wallet.currencies.create')->can('hd_wallet');
         Route::post('currencies/update', [HdWalletCurrencyController::class, 'update'])->name('hd-wallet.currencies.update')->can('hd_wallet');
         Route::post('currencies/delete', [HdWalletCurrencyController::class, 'destroy'])->name('hd-wallet.currencies.delete')->can('hd_wallet');
+
+        Route::get('wallets', [HdWalletImportController::class, 'index'])->name('hd-wallet.wallets')->can('import-hd-wallet');
+        Route::post('wallets/import', [HdWalletImportController::class, 'store'])->name('hd-wallet.wallets.import')->can('import-hd-wallet')->middleware('throttle:5,1');
 
         Route::get('sweeper-transactions', [SweeperTransactionLogController::class, 'index'])->name('hd-wallet.sweeper-transactions')->can('hd_wallet');
         Route::post('sweeper-transactions/sync', [SweeperTransactionLogController::class, 'sync'])->name('hd-wallet.sweeper-transactions.sync')->can('hd_wallet');

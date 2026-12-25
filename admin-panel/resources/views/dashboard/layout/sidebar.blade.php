@@ -407,6 +407,14 @@
                                     <div>لیست ارزها</div>
                                 </a>
                             </li>
+                            @can('import-hd-wallet')
+                                <li class="menu-item @if (request()->is('admin/hd-wallet/wallets*')) active @endif">
+                                    <a href="{{ route('admin.hd-wallet.wallets') }}" class="menu-link">
+                                        <i class="menu-icon fa-regular fa-file-import"></i>
+                                        <div>ایمپورت ولت</div>
+                                    </a>
+                                </li>
+                            @endcan
                             <li class="menu-item @if (request()->is('admin/hd-wallet/sweeper-transactions*')) active @endif">
                                 <a href="{{ route('admin.hd-wallet.sweeper-transactions') }}" class="menu-link">
                                     <i class="menu-icon fa-regular fa-arrows-rotate"></i>

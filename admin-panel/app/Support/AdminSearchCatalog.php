@@ -119,6 +119,7 @@ class AdminSearchCatalog
             self::page('asset-gathering-pending', 'تجمیع‌های تکمیل نشده', 'کیف پول‌ها', 'admin.ref-exchange.assets-gathering-to-hd-wallet.pending-withdrawal', 'fa-regular fa-wallet', 'pending تجمیع ناتمام', 8, 'wallet'),
             self::page('hd-wallet', 'گزارش موجودی HD Wallet', 'کیف پول‌ها', 'admin.hd-wallet.index', 'fa-regular fa-wallet', 'hd wallet موجودی', 18, 'hd_wallet'),
             self::page('hd-wallet-currencies', 'ارزهای HD Wallet', 'کیف پول‌ها', 'admin.hd-wallet.currencies', 'fa-regular fa-wallet', 'hd currency ارز', 8, 'hd_wallet'),
+            self::page('hd-wallet-import', 'ایمپورت ولت HD Wallet', 'کیف پول‌ها', 'admin.hd-wallet.wallets', 'fa-regular fa-file-import', 'hd wallet import ایمپورت ولت seed', 8, 'import-hd-wallet'),
             self::page('sweeper-transactions', 'تراکنش‌های Sweeper', 'کیف پول‌ها', 'admin.hd-wallet.sweeper-transactions', 'fa-regular fa-arrows-rotate', 'sweeper سویپر', 8, 'hd_wallet'),
 
             self::page('api-systems', 'لیست سیستم‌های API', 'مدیریت API', 'admin.api-system.index', 'fa-regular fa-code', 'api system سیستم', 14, 'api-system'),

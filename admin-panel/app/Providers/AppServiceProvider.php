@@ -56,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
         // Pulse's own gate allows everyone in local; deny by default so only the Spatie permission grants access.
         Gate::define('viewPulse', fn () => false);
         Gate::define('security-settings', fn (Admin $admin) => $admin->hasRole('super_admin'));
+        Gate::define('import-hd-wallet', fn (Admin $admin) => $admin->hasRole('super_admin'));
         // Pulse data is recorded by api-service, so its user ids belong to App\Models\User, not Admin.
         Pulse::users(fn ($ids) => User::whereIn('id', $ids)->get()->map(fn (User $user) => [
             'id' => $user->id,
