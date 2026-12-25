@@ -7,6 +7,7 @@ use App\Enums\TransactionTypeEnum;
 use App\Functions\FlashMessages\Toast;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Wallet\IncreaseCreditRequest;
+use App\Jobs\RefreshHotWalletAddressesJob;
 use App\Models\Currency;
 use App\Models\CurrencyChain;
 use App\Models\User;
@@ -304,6 +305,15 @@ class WalletController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'موجودی کاربر با موفقیت بروزسانی شد.');
+    }
+
+    /** Fetches the address of every hot wallet from the HD wallet service again, in the background. */
+    public function refreshHotWalletAddresses()
+    {
+        RefreshHotWalletAddressesJob::start();
+
+        Toast::message('گرفتن آدرس‌های هات‌ولت شروع شد. چند دقیقه دیگر صفحه را رفرش کنید.')->success()->notify();
+        return redirect()->back();
     }
 
     public function generateAddressFromHdWallet(Request $request, WalletService $walletService)

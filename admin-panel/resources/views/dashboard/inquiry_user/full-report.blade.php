@@ -91,12 +91,42 @@
                         <i class="fa-regular fa-wallet me-2"></i>
                         لیست کیف پول‌ها
                     </h5>
-                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
-                        data-bs-target="#createWalletModal">
-                        <i class="fa-regular fa-plus me-1"></i>
-                        ساخت کیف پول
-                    </button>
+                    <div class="d-flex align-items-center gap-2">
+                        @if ($isExchangeUser)
+                            @can('wallet')
+                                <form method="POST" action="{{ route('admin.wallet.refresh-hot-wallet-addresses') }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn-label-primary btn-sm"
+                                        title="آدرس همهٔ ارزها و شبکه‌های این کاربر دوباره از سرویس کیف پول گرفته می‌شود"
+                                        @disabled(($hotWalletRefresh['state'] ?? null) === 'running')>
+                                        <i class="fa-regular fa-rotate me-1"></i>
+                                        به‌روزرسانی آدرس‌های هات‌ولت
+                                    </button>
+                                </form>
+                            @endcan
+                        @endif
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                            data-bs-target="#createWalletModal">
+                            <i class="fa-regular fa-plus me-1"></i>
+                            ساخت کیف پول
+                        </button>
+                    </div>
                 </div>
+
+                @if ($isExchangeUser && $hotWalletRefresh)
+                    <div class="px-4 pb-3">
+                        @if ($hotWalletRefresh['state'] === 'running')
+                            <span class="text-info">در حال گرفتن آدرس‌ها از سرویس کیف پول... چند دقیقه دیگر صفحه را رفرش کنید.</span>
+                        @elseif ($hotWalletRefresh['state'] === 'crashed')
+                            <span class="text-danger">گرفتن آدرس‌ها نیمه‌کاره ماند. دوباره تلاش کنید.</span>
+                        @elseif ($hotWalletRefresh['failed'])
+                            <span class="text-danger">آدرس این موارد گرفته نشد و آدرس قبلی‌شان مانده است:
+                                <span dir="ltr">{{ implode(', ', $hotWalletRefresh['failed']) }}</span></span>
+                        @else
+                            <span class="text-success">همهٔ {{ $hotWalletRefresh['total'] }} آدرس از سرویس کیف پول گرفته شد.</span>
+                        @endif
+                    </div>
+                @endif
 
                 <div class="table-responsive text-nowrap">
                     <table class="table table-striped">

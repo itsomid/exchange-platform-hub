@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Functions\FlashMessages\Toast;
 use App\Http\Controllers\Controller;
+use App\Jobs\RefreshHotWalletAddressesJob;
 use App\Models\Currency;
 use App\Models\Deposit;
 use App\Models\OTCOrder;
@@ -13,6 +14,7 @@ use App\Models\Withdrawal;
 use App\Repositories\WalletRepository;
 use App\Services\Wallet\WalletService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class InquiryController extends Controller
@@ -133,6 +135,8 @@ class InquiryController extends Controller
             'stockContracts' => $stockContracts,
             'totalStockOrdersCount' => $totalStockOrdersCount,
             'walletsWithAssetsValues' => $walletsWithAssetsValues,
+            'isExchangeUser' => $user->id === (int) config('bitexroom.user_id', 1),
+            'hotWalletRefresh' => Cache::get(RefreshHotWalletAddressesJob::STATUS_CACHE_KEY),
             'totalAssetsValue' => $totalAssetsValue,
             'totalAvailableAssetsValue' => $totalAvailableAssetsValue,
             'totalBlockedAssetsValue' => $totalBlockedAssetsValue,
