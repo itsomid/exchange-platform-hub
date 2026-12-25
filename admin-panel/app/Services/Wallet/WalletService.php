@@ -565,17 +565,23 @@ class WalletService
                 throw new InternalWalletHasProblemException('Failed to create wallet chain');
             }
 
-            // If address already exists, return it
-            if ($walletChain->address) {
-                return $walletChain->address;
-            }
-
-            // Generate new address using HDWallet Facade
+            // Always ask the wallet service, even if an address is already stored:
+            // the stored one may belong to a retired wallet
             $hdWalletFacade = resolve(HDWalletFacade::class);
             $address = $hdWalletFacade->generateAddress($userId, $blockchainName, $currency);
 
             // Update wallet chain with the new address
-            $walletChain->update(['address' => $address]);
+            if ($walletChain->address !== $address) {
+                Log::channel('hd-wallet')->info('Wallet address replaced', [
+                    'wallet_chain_id' => $walletChain->id,
+                    'user_id' => $userId,
+                    'currency' => $currency,
+                    'chain' => $chain,
+                    'old_address' => $walletChain->address,
+                    'new_address' => $address,
+                ]);
+                $walletChain->update(['address' => $address]);
+            }
 
             return $address;
         } catch (InternalWalletHasProblemException $exception) {

@@ -5,9 +5,6 @@ namespace App\Services\Wallet;
 use App\Enums\BalanceOperationEnum;
 use App\Exceptions\V1\Wallet\InternalWalletHasProblemException;
 use App\Helpers\Math;
-use App\Infrastructure\HDWallet\Exceptions\HDDWalletUnavailable;
-use App\Infrastructure\HDWallet\Exceptions\HDWalletException;
-use App\Infrastructure\HDWallet\HDWallet;
 use App\Infrastructure\HDWalletNew\HDWalletFacade;
 use App\Repositories\Interfaces\WalletChainRepositoryInterface;
 use App\Repositories\Interfaces\WalletRepositoryInterface;
@@ -40,7 +37,6 @@ class WalletService
     /**
      * @throws InternalWalletHasProblemException
      * @throws Throwable
-     * @throws HDDWalletUnavailable
      */
     public function generateAddress(GenerateAddressRequestDTO $requestDTO): GenerateAddressResponseDTO
     {
@@ -61,61 +57,49 @@ class WalletService
 
             $hdWallet = resolve(HDWalletFacade::class);
 
-            // When using the new HD wallet system, always call the new service even if
-            // an address already exists in MySQL. This ensures user_addresses in MongoDB
-            // stays populated. The new service's getUserAddress() is idempotent:
-            // it returns the existing address if found, otherwise generates a new one.
-            if (is_null($address) || $hdWallet->isNewSystem()) {
-                $currency = $chain->wallet->currency;
-                $matchedChain = $currency->chains->where('chain', $chain->currency_chain)->first();
+            // Always ask the wallet service, even if an address is already stored in MySQL:
+            // it returns the address of the currently assigned wallet, so a stored address
+            // from a retired wallet is replaced. If it fails, the user gets an error.
+            $currency = $chain->wallet->currency;
+            $matchedChain = $currency->chains->where('chain', $chain->currency_chain)->first();
 
-                if (is_null($matchedChain)) {
-                    $availableChains = $currency->chains->pluck('chain')->implode(', ');
+            if (is_null($matchedChain)) {
+                $availableChains = $currency->chains->pluck('chain')->implode(', ');
 
-                    Log::error('WalletService: blockchain_name not found for chain', [
-                        'user_id'          => $requestDTO->getUserId(),
-                        'currency_symbol'  => $currency->symbol,
-                        'requested_chain'  => $chain->currency_chain,
-                        'wallet_chain_id'  => $chain->id,
-                        'available_chains' => $availableChains ?: 'none',
-                    ]);
+                Log::error('WalletService: blockchain_name not found for chain', [
+                    'user_id'          => $requestDTO->getUserId(),
+                    'currency_symbol'  => $currency->symbol,
+                    'requested_chain'  => $chain->currency_chain,
+                    'wallet_chain_id'  => $chain->id,
+                    'available_chains' => $availableChains ?: 'none',
+                ]);
 
-                    AdminNotification::sendWalletChainNotFound(
-                        $requestDTO->getUserId(),
-                        $currency->symbol,
-                        $chain->currency_chain,
-                        $availableChains ?: 'none',
-                        $chain->id,
-                    );
+                AdminNotification::sendWalletChainNotFound(
+                    $requestDTO->getUserId(),
+                    $currency->symbol,
+                    $chain->currency_chain,
+                    $availableChains ?: 'none',
+                    $chain->id,
+                );
 
-                    throw new InternalWalletHasProblemException;
-                }
+                throw new InternalWalletHasProblemException;
+            }
 
-                $blockchainName = $matchedChain->blockchain_name;
-                $currencySymbol = $currency->symbol;
+            $blockchainName = $matchedChain->blockchain_name;
+            $currencySymbol = $currency->symbol;
 
-                try {
-                    $newAddress = $hdWallet->generateAddress(
-                        $requestDTO->getUserId(),
-                        $blockchainName,
-                        $currencySymbol
-                    );
+            $newAddress = $hdWallet->generateAddress(
+                $requestDTO->getUserId(),
+                $blockchainName,
+                $currencySymbol
+            );
 
-                    if ($newAddress !== $address) {
-                        $address = $newAddress;
-                        $this->walletChainRepository->savePublicKey(
-                            $chain->id,
-                            $address
-                        );
-                    }
-                } catch (HDWalletException $exception) {
-                    report($exception);
-                    if (is_null($address)) {
-                        // No address at all — cannot continue
-                        throw new InternalWalletHasProblemException;
-                    }
-                    // Address already exists — log the failure but continue with existing address
-                }
+            if ($newAddress !== $address) {
+                $address = $newAddress;
+                $this->walletChainRepository->savePublicKey(
+                    $chain->id,
+                    $address
+                );
             }
             DB::commit();
         } catch (Throwable $exception) {
