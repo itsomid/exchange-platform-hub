@@ -88,7 +88,7 @@ class SweeperTransactionLogController extends Controller
                         'type' => 'sweep',
                         'page' => $page,
                         'limit' => self::PAGE_LIMIT,
-                        'sortBy' => 'createdAt',
+                        'sortBy' => 'updatedAt',
                         'sortOrder' => 'desc',
                     ]);
 
@@ -99,10 +99,14 @@ class SweeperTransactionLogController extends Controller
                         'page' => $page,
                     ]);
 
+                    $error = $response->json('error.message') ?? $response->json('error');
+
+                    // Not 502: Cloudflare replaces a 502 with its own page and hides this message
                     return response()->json([
                         'success' => false,
-                        'message' => 'خطا در دریافت تراکنش‌ها از sweeper (HTTP ' . $response->status() . ').',
-                    ], 502);
+                        'message' => 'خطا در دریافت تراکنش‌ها از sweeper (HTTP ' . $response->status() . ')'
+                            . (is_string($error) ? ': ' . $error : '.'),
+                    ], 500);
                 }
 
                 $payload = $response->json();
@@ -110,13 +114,14 @@ class SweeperTransactionLogController extends Controller
                     return response()->json([
                         'success' => false,
                         'message' => $payload['error'] ?? 'پاسخ نامعتبر از sweeper دریافت شد.',
-                    ], 502);
+                    ], 500);
                 }
 
                 $transactions = $payload['data']['transactions'] ?? [];
                 $pagination = $payload['data']['pagination'] ?? [];
                 $totalPages = max(1, (int) ($pagination['totalPages'] ?? 1));
                 $remoteTotalCount = (int) ($pagination['totalCount'] ?? $remoteTotalCount);
+                $createdBefore = $created;
 
                 foreach ($transactions as $tx) {
                     $result = $this->upsertTransaction($tx);
@@ -154,7 +159,13 @@ class SweeperTransactionLogController extends Controller
                 }
 
                 $page++;
-            } while ($page <= $totalPages);
+
+                // Last changed come first (a sweep can be approved long after it was created), so a page
+                // with nothing new means the rest is saved too. The count
+                // check keeps going when an earlier sync failed half way and left older ones out.
+                // Reading every page each time goes over the sweeper's limit of 30 requests per minute.
+                $upToDate = $created === $createdBefore && SweeperTransactionLog::count() >= $remoteTotalCount;
+            } while ($page <= $totalPages && !$upToDate);
 
             arsort($byNetwork);
             arsort($bySymbol);
@@ -171,7 +182,7 @@ class SweeperTransactionLogController extends Controller
                     'created' => $created,
                     'updated' => $updated,
                     'skipped' => $skipped,
-                    'pages_fetched' => $totalPages,
+                    'pages_fetched' => $page - 1,
                     'page_limit' => self::PAGE_LIMIT,
                     'remote_total_count' => $remoteTotalCount,
                     'total' => SweeperTransactionLog::count(),
