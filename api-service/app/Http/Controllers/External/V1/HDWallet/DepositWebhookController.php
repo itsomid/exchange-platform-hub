@@ -102,6 +102,30 @@ class DepositWebhookController extends Controller
 
             $wallet->load('chains.wallet.currency.chains');
 
+            // Only the current address counts: the keys of retired addresses may be in other hands,
+            // so money sent there can be taken back after it has been credited.
+            $isCurrentAddress = $wallet->chains->contains(
+                fn ($walletChain) => strcasecmp((string) $walletChain->address, $data['toAddress']) === 0
+            );
+
+            if (!$isCurrentAddress) {
+                Log::channel('hd-wallet')->warning('Deposit webhook: not credited, toAddress is not the current address of the user', [
+                    'userId' => $userId,
+                    'currency' => $currencySymbol,
+                    'network' => $data['network'],
+                    'amount' => $data['amount'],
+                    'txHash' => $txHash,
+                    'toAddress' => $data['toAddress'],
+                ]);
+
+                // 200 on purpose: the wallet service keeps repeating the call on any other status
+                return response()->json([
+                    'success' => false,
+                    'rejected' => true,
+                    'message' => 'Address is not the current address of the user',
+                ]);
+            }
+
             // Convert hd-wallet network name to old blockchain name for matching
             $expectedBlockchainName = BlockchainNetworkMapper::toOldBlockchain($data['network']);
 

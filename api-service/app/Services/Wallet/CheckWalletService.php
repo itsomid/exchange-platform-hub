@@ -92,6 +92,10 @@ class CheckWalletService
                 if (!in_array($transaction->getStatus(), ['confirmed', 'credited'], true)) {
                     continue;
                 }
+                // Not credited, same rule as DepositWebhookController (which also logs it)
+                if (strcasecmp($transaction->getWalletAddress(), $walletChain->address) !== 0) {
+                    continue;
+                }
                 $transactionHash = $transaction->getTransactionHash();
                 try {
                     DB::beginTransaction();

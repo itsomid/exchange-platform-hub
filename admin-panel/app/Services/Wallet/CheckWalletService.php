@@ -83,6 +83,10 @@ class CheckWalletService
                 if (!in_array($transaction->getStatus(), ['confirmed', 'credited'], true)) {
                     continue;
                 }
+                // Not credited, same rule as DepositWebhookController in api-service (which also logs it)
+                if (strcasecmp($transaction->getWalletAddress(), $walletChain->address) !== 0) {
+                    continue;
+                }
                 $transactionHash = $transaction->getTransactionHash();
                 try {
                     DB::beginTransaction();
@@ -200,6 +204,10 @@ class CheckWalletService
             }
             // Wait for the confirmations: an unconfirmed transaction can still be cancelled by its sender
             if (!in_array($transaction->getStatus(), ['confirmed', 'credited'], true)) {
+                continue;
+            }
+            // Not credited, same rule as DepositWebhookController in api-service (which also logs it)
+            if (strcasecmp($transaction->getWalletAddress(), $walletChain->address) !== 0) {
                 continue;
             }
             $transactionHash = $transaction->getTransactionHash();
