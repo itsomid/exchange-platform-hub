@@ -318,12 +318,12 @@ class EtherScanService
      *
      * @return array ['SafeGasPrice' => string, 'ProposeGasPrice' => string, 'FastGasPrice' => string] or ['error' => string]
      */
-    public function getGasOracle(): array
+    public function getGasOracle(int $chainId = 1): array
     {
         $apiKey = Config::get('etherscan.api_key');
 
         $params = [
-            'chainid' => 1,
+            'chainid' => $chainId,
             'module' => 'gastracker',
             'action' => 'gasoracle',
             'apikey' => $apiKey,
@@ -367,14 +367,15 @@ class EtherScanService
      *
      * @param string $currency Token symbol
      * @param string $gasPriceLevel 'SafeGasPrice', 'ProposeGasPrice', or 'FastGasPrice'
+     * @param int $chainId Etherscan chain ID
      * @return array ['gasPrice' => string, 'gasLimit' => string, 'totalCostETH' => string] or ['error' => string]
      */
-    public function estimateTokenTransferGasCost(string $currency = 'USDT', string $gasPriceLevel = 'ProposeGasPrice'): array
+    public function estimateTokenTransferGasCost(string $currency = 'USDT', string $gasPriceLevel = 'ProposeGasPrice', int $chainId = 1): array
     {
         $currency = strtoupper($currency);
 
         // Get gas oracle
-        $gasOracle = $this->getGasOracle();
+        $gasOracle = $this->getGasOracle($chainId);
         if (isset($gasOracle['error'])) {
             return $gasOracle;
         }
@@ -414,6 +415,45 @@ class EtherScanService
             'nativeSymbol' => 'ETH',
             'UsdPrice' => $gasOracle['UsdPrice'] ?? null,
             'allLevels' => $costs,
+        ];
+    }
+
+    /**
+     * Estimate gas cost for a token transfer from the node's own gas price (eth_gasPrice).
+     *
+     * The gas oracle leaves the priority fee out on some networks (on Optimism it is ~100x
+     * too low). The price is multiplied because the sweeper reserves up to 2 * baseFee + tip
+     * and refuses to sweep an address that holds less.
+     *
+     * @return array ['gasPrice' => string, 'gasLimit' => string, 'totalCostETH' => string] or ['error' => string]
+     */
+    public function estimateTokenTransferGasCostFromNode(int $chainId, int $multiplier = 2): array
+    {
+        try {
+            $response = Http::get($this->baseUrl, [
+                'chainid' => $chainId,
+                'module' => 'proxy',
+                'action' => 'eth_gasPrice',
+                'apikey' => Config::get('etherscan.api_key'),
+            ]);
+        } catch (\Exception $e) {
+            return ['error' => 'API request error: ' . $e->getMessage()];
+        }
+
+        // Etherscan reports its own errors as plain text in "result"
+        $result = $response->json('result');
+        if (!is_string($result) || !preg_match('/^0x[0-9a-f]+$/i', $result)) {
+            return ['error' => is_string($result) ? $result : 'API request failed'];
+        }
+
+        $gasPriceWei = bcmul((string) hexdec($result), (string) $multiplier, 0);
+        $gasLimit = '65000';
+        $totalCost = bcdiv(bcmul($gasPriceWei, $gasLimit, 0), bcpow('10', '18'), 18);
+
+        return [
+            'gasPrice' => bcdiv($gasPriceWei, '1000000000', 9), // In Gwei
+            'gasLimit' => $gasLimit,
+            'totalCostETH' => rtrim(rtrim($totalCost, '0'), '.'),
         ];
     }
 

@@ -851,7 +851,7 @@ class HdWalletIndexReportController extends Controller
     }
 
     /**
-     * Estimate gas funding cost for token transfers (ERC20/BSC/TRC20).
+     * Estimate gas funding cost for token transfers (EVM networks and TRC20).
      * Returns the estimated gas cost per address and total cost with USD price.
      */
     public function estimateGasFunding(Request $request)
@@ -877,20 +877,26 @@ class HdWalletIndexReportController extends Controller
             ? $currencyChain->chain->value
             : (string) $currencyChain->chain;
 
-        // Only EVM and Tron networks need gas funding
-        if (!in_array($chainValue, ['ERC20', 'BSC', 'TRC20'])) {
-            return response()->json([
-                'success' => false,
-                'error' => 'تخمین گس فقط برای شبکه‌های ERC20, BSC و TRC20 امکان‌پذیر است',
-            ], 400);
-        }
-
         // Native coin symbols
         $nativeCoinMap = [
             'ERC20' => 'ETH',
             'BSC' => 'BNB',
             'TRC20' => 'TRX',
+            'POLYGON' => 'POL',
+            'ARBITRUM' => 'ETH',
+            'OPTIMISM' => 'ETH',
+            'AVALANCHE' => 'AVAX',
+            'SONIC' => 'S',
         ];
+
+        // Only EVM and Tron networks need gas funding
+        if (!isset($nativeCoinMap[$chainValue])) {
+            return response()->json([
+                'success' => false,
+                'error' => 'تخمین گس فقط برای شبکه‌های ERC20، TRC20، BSC، Polygon، Arbitrum، Optimism، Avalanche و Sonic امکان‌پذیر است',
+            ], 400);
+        }
+
         $nativeCoin = $nativeCoinMap[$chainValue];
 
         try {
@@ -898,11 +904,19 @@ class HdWalletIndexReportController extends Controller
 
             // Get gas estimation based on network
             if ($chainValue === 'ERC20') {
+                // The sweeper needs 2 * baseFee + tip here, and baseFee moves with every block
                 $service = new EtherScanService();
-                $gasEstimate = $service->estimateTokenTransferGasCost($currencyChain->currency->symbol, 'SafeGasPrice');
+                $gasEstimate = $service->estimateTokenTransferGasCostFromNode(
+                    EtherScanService::chainIdFromEnum(CurrencyChainEnum::ERC20),
+                    3
+                );
             } elseif ($chainValue === 'BSC') {
                 $service = new EtherScanService();
-                $gasEstimate = $service->estimateTokenTransferGasCost($currencyChain->currency->symbol, 'SafeGasPrice');
+                $gasEstimate = $service->estimateTokenTransferGasCost(
+                    $currencyChain->currency->symbol,
+                    'SafeGasPrice',
+                    EtherScanService::chainIdFromEnum(CurrencyChainEnum::BSC)
+                );
             } elseif ($chainValue === 'TRC20') {
                 // For TRC20, use approximate values (TronGrid doesn't have simple gas oracle)
                 // Typical TRC20 transfer consumes ~35k energy, ~270 bandwidth
@@ -914,6 +928,11 @@ class HdWalletIndexReportController extends Controller
                     'nativeSymbol' => 'TRX',
                     'note' => 'تخمینی برای TRC20 (حدود ۵ ترون برای یک انتقال توکن)',
                 ];
+            } else {
+                $service = new EtherScanService();
+                $gasEstimate = $service->estimateTokenTransferGasCostFromNode(
+                    EtherScanService::chainIdFromEnum(CurrencyChainEnum::from($chainValue))
+                );
             }
 
             if (isset($gasEstimate['error'])) {
