@@ -2,8 +2,10 @@
 
 namespace App\Console;
 
+use App\Jobs\SyncSweeperTransactionsJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Illuminate\Support\Facades\Cache;
 
 class Kernel extends ConsoleKernel
 {
@@ -20,7 +22,11 @@ class Kernel extends ConsoleKernel
         
         // Cleanup incomplete bot orders every 5 minutes
         $schedule->command('orders:cleanup-bot-orders --silent')->everyTenMinutes();
-        
+
+        // Once a day. Not dailyAt(): the admin-cron container sleeps 60 seconds between runs, so it
+        // drifts and can skip that one minute.
+        $schedule->job(new SyncSweeperTransactionsJob)->everyMinute()->between('03:00', '04:00')
+            ->when(fn () => Cache::add('sweeper_transactions_daily_sync', true, now()->addHours(12)));
     }
 
     /**

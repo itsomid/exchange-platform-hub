@@ -5,18 +5,24 @@ namespace App\Services\Sweeper;
 use App\Enums\TransactionStatusEnum;
 use App\Enums\TransactionSubTypeEnum;
 use App\Enums\TransactionTypeEnum;
-use App\Models\Currency;
 use App\Models\CurrencyChain;
 use App\Models\SweeperTransactionLog;
 use App\Models\Transaction;
+use App\Repositories\Interfaces\ExchangeRepositoryInterface;
 use App\Repositories\Interfaces\WalletRepositoryInterface;
+use App\Services\Exchanges\ExchangeData\ExchangeDataFactory;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class CreateSweeperAccountingTransactionsService
 {
+    /** @var array<string, string> Sweeps are sent in batches, so many share a coin and minute */
+    private array $prices = [];
+
     public function __construct(
-        private readonly WalletRepositoryInterface $walletRepository
+        private readonly WalletRepositoryInterface $walletRepository,
+        private readonly ExchangeRepositoryInterface $exchangeRepository
     ) {
     }
 
@@ -34,7 +40,17 @@ class CreateSweeperAccountingTransactionsService
             ];
         }
 
-        return DB::transaction(function () use ($log, $adminId) {
+        $symbol = strtoupper((string) $log->symbol);
+        if ($symbol === '') {
+            throw new RuntimeException('نماد ارز برای این رکورد مشخص نیست.');
+        }
+
+        // Asked before the transaction, so the row is not locked while waiting for the exchange
+        $feeSymbol = $this->resolveFeeSymbol($log->network, $symbol);
+        $amountCoinPrice = $this->priceAtBroadcast($symbol, $log);
+        $feeCoinPrice = $this->priceAtBroadcast($feeSymbol, $log);
+
+        return DB::transaction(function () use ($log, $adminId, $symbol, $feeSymbol, $amountCoinPrice, $feeCoinPrice) {
             $locked = SweeperTransactionLog::query()
                 ->whereKey($log->id)
                 ->lockForUpdate()
@@ -50,14 +66,8 @@ class CreateSweeperAccountingTransactionsService
             }
 
             $exchangeUserId = (int) config('bitexroom.user_id', 1);
-            $symbol = strtoupper((string) $locked->symbol);
             $amount = $this->toDecimal($locked->amount);
             $feeAmount = $this->toDecimal($locked->fee);
-            $feeSymbol = $this->resolveFeeSymbol($locked->network, $symbol);
-
-            if ($symbol === '') {
-                throw new RuntimeException('نماد ارز برای این رکورد مشخص نیست.');
-            }
 
             $amountWallet = $this->walletRepository->getExchangeWallet($symbol);
             if (!$amountWallet) {
@@ -71,14 +81,6 @@ class CreateSweeperAccountingTransactionsService
             if (!$feeWallet) {
                 throw new RuntimeException("کیف پول صرافی برای فی شبکه ({$feeSymbol}) یافت نشد.");
             }
-
-            $amountCurrency = Currency::query()->where('symbol', $symbol)->first();
-            $feeCurrency = $feeSymbol === $symbol
-                ? $amountCurrency
-                : Currency::query()->where('symbol', $feeSymbol)->first();
-
-            $amountCoinPrice = $amountCurrency?->exchangePrice ?? 1;
-            $feeCoinPrice = $feeCurrency?->exchangePrice ?? 1;
 
             $txHash = $locked->tx_hash ?: '—';
             $network = $locked->network ?: '—';
@@ -185,6 +187,37 @@ class CreateSweeperAccountingTransactionsService
         }
 
         return compact('created', 'skipped', 'failed', 'errors');
+    }
+
+    /** USDT price of the coin in the minute the sweep was sent; the record stays pending when there is none. */
+    private function priceAtBroadcast(string $symbol, SweeperTransactionLog $log): string
+    {
+        if ($symbol === 'USDT') {
+            return '1';
+        }
+
+        // Not $log->broadcast_at: that column holds UTC but is read back as Tehran time, 3:30 off
+        $broadcastAt = $log->raw_payload['broadcastAt'] ?? null;
+        if (!$broadcastAt) {
+            throw new RuntimeException('زمان ارسال این برداشت مشخص نیست.');
+        }
+        $broadcastAt = Carbon::parse($broadcastAt);
+
+        $key = $symbol . $broadcastAt->format('YmdHi');
+        if (isset($this->prices[$key])) {
+            return $this->prices[$key];
+        }
+
+        $exchange = $this->exchangeRepository->getActiveExchange();
+        if (!$exchange) {
+            throw new RuntimeException('صرافی مرجع فعالی وجود ندارد.');
+        }
+
+        try {
+            return $this->prices[$key] = ExchangeDataFactory::make($exchange->slug)->fetchPriceAt($symbol . 'USDT', $broadcastAt);
+        } catch (\Throwable $e) {
+            throw new RuntimeException("قیمت {$symbol} در لحظهٔ برداشت دریافت نشد: {$e->getMessage()}", previous: $e);
+        }
     }
 
     private function resolveFeeSymbol(?string $network, string $fallbackSymbol): string
