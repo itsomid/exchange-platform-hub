@@ -9,6 +9,9 @@ volumes:
     driver: local
   storage_api:
     driver: local
+  # PHP-FPM socket of the panel; only nginx-admin and php-admin may mount it
+  php_admin_socket:
+    driver: local
 
 services:
   # NGINX for Admin Panel
@@ -25,6 +28,7 @@ services:
     volumes:
       - "./admin-panel:/var/www/html:delegated"
       - "./env/admin_panel.env:/var/www/html/.env"
+      - php_admin_socket:/run/php
     depends_on:
       - php-admin
       - database
@@ -48,6 +52,8 @@ services:
       - "./admin-panel:/var/www/html:delegated"
       - "./env/admin_panel.env:/var/www/html/.env"
       - "./admin-panel/storage:/var/www/html/storage"
+      - ./dockerfiles/php-fpm/admin-socket.conf:/usr/local/etc/php-fpm.d/zzz-admin-socket.conf:ro
+      - php_admin_socket:/run/php
     networks:
       - laravel
     extra_hosts:
